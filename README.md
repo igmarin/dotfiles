@@ -1,9 +1,7 @@
 # Dotfiles
 
-macOS shell + AI-agent (Claude Code, Codex) config, shared across machines.
+My macOS shell, vim and AI-agent (Claude Code, Codex) config, kept identical on every machine by one script, `setup.sh`.
 No secrets and no machine-specific values are tracked; both live in gitignored files.
-
-## Quick start
 
 ```bash
 git clone https://github.com/igmarin/dotfiles.git ~/Developer/Personal/dotfiles
@@ -15,75 +13,108 @@ $EDITOR ~/.zsh/local.zsh    # machine-specific aliases (never committed)
 exec zsh
 ```
 
+To update a machine: `git pull && ./setup.sh && exec zsh`. Re-running is safe.
+
 ## Prerequisites
 
-Install first: [Homebrew](https://brew.sh), [oh-my-zsh](https://ohmyz.sh), `mise`, `zoxide`, and for vim `fzf` and `ripgrep` (`brew install fzf ripgrep`).
-Optional (guarded, skipped if missing): `podman`, `bun`, `mlx-lm`, `graphify`.
+- Required: [Homebrew](https://brew.sh), [oh-my-zsh](https://ohmyz.sh), `mise`, `zoxide` (`.zshrc` runs both without a guard).
+- Skills: `git`, Node (`npx`) for the `npx:` lines in `agents/skills.txt`, and the `graphify` and `rex` CLIs for their `cmd:` lines. A failed install prints `install failed: <skill> (continuing)`.
+- Vim: `vim`, `curl`, `fzf` and `ripgrep` (`brew install fzf ripgrep`). `.vimrc` adds `/opt/homebrew/opt/fzf` to the runtime path, which is the Apple Silicon Homebrew prefix.
+- `agent-review`: `npm i -g @alibaba-group/open-code-review` and `OCR_CLAUDE_SVC_TOKEN` in `~/.zsh/keys.zsh`.
+- Optional, skipped when missing: `starship`, `direnv`, `podman`, `bun`, `mlx-lm`.
 
 ## What `setup.sh` does
 
-1. Copies `.zsh/*` to `~/.zsh/` and `.zshrc` to `~/.zshrc` (only files that differ; the old copy goes to `.bak`)
-2. Creates `~/.zsh/keys.zsh` and `~/.zsh/local.zsh` from their templates if missing (never overwrites)
-3. Links `agents/AGENTS.md` to `~/.agents/AGENTS.md`, `~/.codex/AGENTS.md` and `CLAUDE.md` in `~/.claude` and every `~/.claude-*` dir; links `claude/settings.json` into the same dirs; removes the `~/AGENTS.md` symlink
-4. Installs the skills in `agents/skills.txt` into `~/.agents/skills`: own repos are cloned to `$SKILLS_SRC` (default `~/.agents/src`, install-only clones fast-forwarded to `main` on every run, so a branch switch in a dev checkout never changes live skills) and symlinked; real skill dirs in `~/.claude*/skills` move to `~/.agents/skills-pruned/` and become links; `synced` (Claude app org-sync) is never touched; third-party skills are installed with `npx skills add` or their own installer (`graphify install`, `rex skill setup`) when missing
-5. Moves any `~/.agents/skills` entry not in `skills.txt` to `~/.agents/skills-pruned/` (never deletes), and trims `~/.agents/.skill-lock.json` to the `npx:` skills (old copy to `.skill-lock.json.bak`)
-6. In each `~/.claude*/skills`: one symlink per listed skill, removes symlinks to unlisted skills, moves real dirs to `skills-pruned/<config>-<name>` (only once every listed skill is installed)
-7. Links `.vimrc` to `~/.vimrc` (edits in vim land in the repo), creates `~/.vim/undo`, installs vim-plug 0.15.0 if missing, and runs a headless `PlugInstall` (missing plugins only; update with `:PlugUpdate`). `~/.vim/undo` and `~/.viminfo` are history and never tracked
-8. Links `bin/agent-review` into `~/.local/bin`
-9. Moves any existing real file it would replace to `<name>.bak`
+`setup.sh` runs five sections in this order. Every change goes through one `run` helper, so `--dry-run` prints all of them.
 
-Re-running is safe. Since `.zsh/` and `.zshrc` are copies, re-run `setup.sh` after editing them here.
+```mermaid
+flowchart TD
+  shell["1. shell: copy .zshrc and .zsh/*"]
+  agents["2. link agents/AGENTS.md and claude/settings.json"]
+  install["3a. install skills from agents/skills.txt"]
+  graphify["3b. mark graphify as explicit-only"]
+  missing{"any listed skill missing?"}
+  prune["3c. move unlisted skills to ~/.agents/skills-pruned"]
+  lock["3d. trim ~/.agents/.skill-lock.json to npx: skills"]
+  claude["3e. link listed skills into each ~/.claude*/skills"]
+  vim["4. vim: link .vimrc, vim-plug, PlugInstall"]
+  bin["5. bin: link agent-review"]
+  shell --> agents --> install --> graphify --> missing
+  missing -- "no" --> prune --> lock --> claude
+  missing -- "yes: prune nothing" --> claude
+  claude --> vim --> bin
+```
 
-Notes:
-- A fresh clone of a skill repo's `main` lacks skills that are still on an open branch; `setup.sh` prints `skip <skill>` for those until the PR merges, and prunes nothing while any listed skill is missing.
-- rex is installed with `rex skill setup --agent codex` (skill into `~/.agents/skills`, hook into `~/.codex/hooks.json`); its Claude hook already lives in `claude/settings.json`. Running plain `rex skill setup` would write into the linked settings file; check `git diff` if you do.
-- `npx skills update -g` is safe only after `setup.sh` has trimmed the npx lock to the `npx:` skills; before that it may reinstall pruned skills or write through the symlinks into the skill clones. Own skills update by rerunning `setup.sh`.
-- Third-party skills that exist as real dirs in a `~/.claude*/skills` dir (graphify, impeccable, rex on older installs) are left alone and printed; delete them by hand to get the shared symlink.
-- Replacing a live `settings.json` drops its machine-specific keys (hooks with absolute paths, statusLine, telemetry env). See `docs/settings-migration.md`.
+1. **shell**: copies `.zsh/*` to `~/.zsh/` and `.zshrc` to `~/.zshrc`, only files whose content differs. Creates `~/.zsh/keys.zsh` and `~/.zsh/local.zsh` from their templates if missing; never overwrites them.
+2. **agent instructions and settings**: links `agents/AGENTS.md` to `~/.agents/AGENTS.md`, `~/.codex/AGENTS.md` and `CLAUDE.md` in every Claude config dir, and links `claude/settings.json` into the same dirs. A Claude config dir is `~/.claude` plus any `~/.claude-*` dir that holds `.claude.json` or `settings.json`. Removes `~/AGENTS.md` if it is a symlink to `.agents/AGENTS.md`.
+3. **skills**, from `agents/skills.txt`:
+   - `<repo>/<skill>` lines: clones `github.com/igmarin/<repo>` into `$SKILLS_SRC` (default `~/.agents/src`) or runs `git pull --ff-only` on an existing clone, then links `skills/<skill>` into `~/.agents/skills`.
+   - `npx:` lines run `npx skills add ... -g -a codex` and `cmd:` lines run their own installer, both only when the skill is not in `~/.agents/skills` yet.
+   - Adds `disable-model-invocation: true` to `graphify/SKILL.md` on every run, because the graphify installer rewrites that file.
+   - If every listed skill is present: moves unlisted entries in `~/.agents/skills` to `~/.agents/skills-pruned/` (never deletes) and drops non-`npx:` entries from `~/.agents/.skill-lock.json` (old copy kept as `.skill-lock.json.bak`).
+   - In each `~/.claude*/skills`: one symlink per listed skill. If every listed skill is present, it also removes symlinks to unlisted skills and moves real dirs to `~/.agents/skills-pruned/<config>-<name>`. If any is missing, it prints `left alone (real dir)` instead.
+   - `synced` (the Claude app's org-sync folder) is never moved or replaced.
+4. **vim**: links `.vimrc` to `~/.vimrc`, creates `~/.vim/undo`, downloads vim-plug 0.15.0 if missing, and runs a headless `PlugInstall`. That installs missing plugins only; update them with `:PlugUpdate`.
+5. **bin**: links `bin/agent-review` to `~/.local/bin/agent-review`.
+
+Any real file or dir that a link or copy would replace is moved to `<name>.bak` first (`<name>.bak.<timestamp>` if that is taken). Real skill dirs are the exception: they move to `~/.agents/skills-pruned/`.
+
+`.zsh/` and `.zshrc` are copies, so re-run `setup.sh` after editing them here. `.vimrc`, `agents/AGENTS.md` and `claude/settings.json` are links, so edits made through `~` land in the repo.
+
+### Skill updates
+
+- Own skills (`<repo>/<skill>` lines) update when you re-run `setup.sh`. The clones in `~/.agents/src` are install-only: keep dev checkouts elsewhere, so a branch switch there never changes the live skills.
+- Third-party skills update with `npx skills update -g`, but only after `setup.sh` has trimmed the npx lock. Before that, the update can reinstall pruned skills or write through the symlinks into the skill clones.
+- `rex` is installed with `rex skill setup --agent codex`, which writes the skill to `~/.agents/skills` and its hook to `~/.codex/hooks.json`. The Claude hook is already in `claude/settings.json`. A plain `rex skill setup` writes into the linked settings file; check `git diff` if you run it.
+- A skill repo whose `main` does not have a listed skill yet prints `skip <skill>: ... missing`, and `setup.sh` prunes nothing until it is there.
 
 ## Structure
 
-```
-.zshrc                  entry point: sources ~/.zsh/*.zsh, bun, mise, starship, direnv, zoxide
+```text
+.zshrc                  entry point: sources ~/.zsh/*.zsh, then bun, mise, starship, direnv, zoxide
 .zsh/
-  env.zsh               environment variables
-  path.zsh              PATH, pkg-config, podman socket, bun (brew prefix auto-detected)
+  env.zsh               environment variables, HOMEBREW_PREFIX by directory check
+  path.zsh              PATH, pkg-config, podman socket, bun
   oh-my-zsh.zsh         oh-my-zsh setup
-  aliases.zsh           shared aliases (incl. claude-work / claude-personal)
+  aliases.zsh           aliases, claude-work / claude-personal, the claude() wrapper
   mlx.zsh               local MLX LLM server helpers
-  keys.zsh.template     API key placeholders        -> copy to keys.zsh   (gitignored)
-  local.zsh.template    host/user-specific aliases  -> copy to local.zsh  (gitignored)
+  keys.zsh.template     API key placeholders        -> ~/.zsh/keys.zsh   (gitignored)
+  local.zsh.template    host/user-specific aliases  -> ~/.zsh/local.zsh  (gitignored)
+.vimrc                  vim config and plugin list  -> ~/.vimrc
 agents/AGENTS.md        global agent rules          -> ~/.agents, ~/.codex, ~/.claude*/CLAUDE.md
 agents/skills.txt       pinned skill list           -> ~/.agents/skills, ~/.claude*/skills
 claude/settings.json    portable Claude settings    -> ~/.claude*/settings.json
 bin/agent-review        local ocr review wrapper    -> ~/.local/bin
-docs/                   agent-workflow.md (design), settings-migration.md
+docs/agent-workflow.md  how the agent config fits together
+docs/settings-migration.md  machine-specific Claude settings
 AGENTS.md / CLAUDE.md   rules for agents working in this repo
 setup.sh                bootstrap
 ```
 
+`~/.vim/undo` and `~/.viminfo` hold edit history, which can include secrets. They stay out of the repo.
+
+## AI agents
+
+- `agents/AGENTS.md` is the one global instruction file for Claude Code, Codex and omp. How it, the skill list and the settings fit together: [docs/agent-workflow.md](docs/agent-workflow.md).
+- `claude/settings.json` is shared by every Claude config dir, so `claude-work` and `claude-personal` differ only in their login.
+- Machine-only Claude keys (absolute-path hooks, `statusLine`, telemetry `env`) go in `<config dir>/settings.machine.json`: [docs/settings-migration.md](docs/settings-migration.md).
+- `agent-review [--from origin/<base>]` runs an `ocr` review with `claude-opus-5-5` in any git repo. Its ocr config lives in `<git-dir>/ocr`, so `~/.opencodereview` is not used. `ship-gate` prefers a repo's own `scripts/ocr-review.sh` when one exists; `agent-review` never calls it, because that would run repo-controlled code with your API key.
+
 ## Rules for this repo
 
-- **Secrets:** real keys only in `~/.zsh/keys.zsh`. Templates hold `YOUR_…` placeholders.
-- **No hardcoded paths:** use `$HOME`, `$(brew --prefix)`, or derive from the script location. Put hostnames and usernames in `local.zsh`.
-- **Before committing:** `git diff --cached | grep -nEi 'sk-|ghp_|hf_|token=|key='` should show only placeholders.
+- Secrets: real keys only in `~/.zsh/keys.zsh`. Templates hold `YOUR_…` placeholders.
+- No hardcoded paths: use `$HOME`, `$HOMEBREW_PREFIX`, or derive from the script location. Put hostnames and usernames in `local.zsh`.
+- Before committing: `git diff --cached | grep -nEi 'sk-|ghp_|hf_|token=|key='` should show only placeholders.
+- Check a `setup.sh` change with `bash -n setup.sh && ./setup.sh --dry-run`.
 - GitHub push protection is on; if it blocks a push, remove the secret from history rather than allowing it.
-
-## AI agents (Claude Code + Codex)
-
-- `agents/AGENTS.md` is the one global instruction file: always-on rules (ponytail, ADHD output, candor, autonomy), the `intake` -> `heads-down` -> `ship-gate` workflow, gates, search order, secrets. Design: `docs/agent-workflow.md`.
-- `claude/settings.json` is the portable subset: model, plugins, rex hook, and deny rules for `.env*`, `~/.ssh`, `~/.aws`, `keys.zsh` and force-pushes. Both accounts (`claude-work`, `claude-personal`) use it.
-- Machine-specific hooks, statusLine and telemetry stay out of the repo, in `<config dir>/settings.machine.json`; the `claude` shell function loads it with `--settings`. `docs/settings-migration.md` lists the keys.
-- `agent-review [--from origin/<base>]` runs an ocr review with Claude Opus 5.5 in any repo (needs `OCR_CLAUDE_SVC_TOKEN`). A repo's own `scripts/ocr-review.sh` wins.
-- Because they are symlinks, tools that edit `~/.claude/CLAUDE.md` or `settings.json` (CodeGraph, rex) change the repo file; review with `git diff` before committing.
 
 ## MLX helpers
 
-`graphify-mlx {init|extract|update}` starts a local MLX server, runs graphify, then stops the server.
-Model is `$OPENAI_MODEL` if set, otherwise auto-detected by CPU architecture (`detect_mlx_model` in `.zsh/mlx.zsh`).
-`mlx-on-demand [model] [port] [tokens]` runs the server alone.
+- `graphify-mlx {init|extract|update} [target]` starts a local MLX server, runs graphify, then stops the server. The model is `$OPENAI_MODEL` if set, otherwise `detect_mlx_model` in `.zsh/mlx.zsh` picks one by CPU architecture.
+- `mlx-on-demand [model] [port] [tokens]` runs the server alone. The model defaults to `$OPENAI_MODEL`, port 8080, 4096 tokens.
 
 ## Troubleshooting
 
-- **Push blocked by secret scanning:** `git rm --cached <file>`, add it to `.gitignore`, amend or rewrite the commit that added it, then rotate the key if it was ever pushed.
-- **Slow shell start:** `brew --prefix` and `podman machine inspect` run at startup; both are guarded and cached in `HOMEBREW_PREFIX` where possible.
+- Push blocked by secret scanning: `git rm --cached <file>`, add it to `.gitignore`, amend or rewrite the commit that added it, then rotate the key if it was ever pushed.
+- `git status` shows changes to `claude/settings.json` or `agents/AGENTS.md` you did not make: a tool wrote through the symlink in `~/.claude*`. See [docs/settings-migration.md](docs/settings-migration.md#tools-that-write-through-the-symlink).
+- Slow shell start: `.zshrc` runs `mise`, `zoxide`, `starship` and `direnv` init on every start, and `path.zsh` runs `podman machine inspect` when podman is installed. `brew --prefix` does not run, because `env.zsh` sets `HOMEBREW_PREFIX` first.
