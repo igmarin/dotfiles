@@ -1,58 +1,52 @@
-# Claude settings migration
+# Machine-specific Claude settings
 
-`setup.sh` links `claude/settings.json` into `~/.claude` and every `~/.claude-*` dir.
-The live file it replaces is kept as `settings.json.bak`. This table lists, per live
-file on the personal Mac (2026-12-20), each key the portable file does not carry
-and where it should go. Key names only; copy values from the `.bak`.
+`<config dir>/settings.machine.json` holds the Claude Code settings that only work on one machine; it is not in git, and the `claude` shell function loads it.
 
-Where machine keys go: `<config dir>/settings.machine.json` (not in git). Claude Code
-has no user-level `settings.local.json` (the settings docs list only the project file
-`.claude/settings.local.json`), so the `claude` function in `.zsh/aliases.zsh` passes
-the file with `--settings` when it exists. That covers `claude`, `claude-work` and
-`claude-personal` in a shell. The desktop app and `fabrikmsta-work` do not load it.
-Check with `/status`: the `Setting sources` line shows `Command line arguments`.
-Unverified: whether telemetry (`OTEL_*`) vars in an `env` block apply from `--settings`;
-the docs only say they are ignored from project and local files.
+Every Claude config dir (`~/.claude`, `~/.claude-work`, `~/.claude-personal`) links `settings.json` to the shared `claude/settings.json`. A key belongs in `settings.machine.json` instead when it holds an absolute path, points at a local service, or is wanted on one machine only.
 
-Do this before a real `setup.sh` run: create each `settings.machine.json` from the
-rows below, then run setup and copy values from the `.bak`.
+## How it loads
 
-## Choices where the live files disagreed
+Claude Code has no user-level `settings.local.json` (only the project file `.claude/settings.local.json`). So the `claude` function in `.zsh/aliases.zsh` passes the file with `--settings` when it exists:
 
-| Key | Portable value | Other live values |
-|---|---|---|
-| `model` | opus (work, personal) | sonnet (`~/.claude`) |
-| `modelSettings` (effort) | work set: opus high, fable high, sonnet medium, haiku high | `~/.claude`: opus xhigh; personal: all medium |
-| `advisorModel` | opus (work) | fable (personal) |
+```zsh
+claude() {
+  local f="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.machine.json"
+  if [ -f "$f" ]; then command claude --settings "$f" "$@"; else command claude "$@"; fi
+}
+```
 
-## `~/.claude/settings.json`
+- Covered: `claude`, `claude-work` and `claude-personal` started from zsh. The two aliases set `CLAUDE_CONFIG_DIR` and call this function.
+- Not covered: the Claude desktop app, and `fabrikmsta-work`, which runs `fabrikmsta` instead of `claude`.
+- Check: in a session, `/status` lists `Command line arguments` under `Setting sources`.
+- Not verified: whether telemetry variables (`OTEL_*`) in an `env` block take effect when loaded with `--settings`.
 
-| Key | Move to | Why |
-|---|---|---|
-| `description` | drop | leftover from the impeccable hook installer |
-| `env` (CLAUDE_CODE_*, OTEL_*) | `~/.claude/settings.machine.json` | telemetry endpoint is machine-specific |
-| `otelHeadersHelper` | `~/.claude/settings.machine.json` | absolute terma path |
-| `statusLine` | `~/.claude/settings.machine.json` | terma, this machine only |
-| `hooks.PostToolUse` (terma, impeccable) | `~/.claude/settings.machine.json` | absolute paths |
-| `hooks.SessionStart` (herdr, terma, impeccable) | `~/.claude/settings.machine.json` | absolute paths; rex hook is already portable |
-| `hooks.Stop`, `hooks.StopFailure`, `hooks.SessionEnd`, `hooks.SubagentStart`, `hooks.SubagentStop`, `hooks.UserPromptSubmit` (terma, impeccable) | `~/.claude/settings.machine.json` | absolute paths |
-| `tui` | `~/.claude/settings.machine.json`, or add to the portable file if wanted on both machines | preference not in the work file |
-| `enabledPlugins.beautiful-rust`, `enabledPlugins.rust-anything` | none (portable file sets false) | pruned |
-| `extraKnownMarketplaces.beautiful-rust`, `extraKnownMarketplaces.rust-anything` | drop | no enabled plugin uses them |
+## Keys in use
 
-## `~/.claude-work/settings.json`
+Key names only, as found on the personal Mac on 2026-12-21; values stay in the local files. Another machine may differ.
 
-| Key | Move to | Why |
-|---|---|---|
-| `autoMode.environment` | `~/.claude-work/settings.machine.json` | generated per machine; holds local paths |
-| `enabledPlugins.swift-lsp`, `enabledPlugins.supabase` | drop | already false |
-| `extraKnownMarketplaces.beautiful-rust`, `.rust-anything`, `.emotix` | drop | no enabled plugin uses them |
+| Config dir | Keys | Source |
+| --- | --- | --- |
+| `~/.claude` | `env` (`CLAUDE_CODE_*`, `OTEL_*`), `otelHeadersHelper`, `statusLine` | terma: local telemetry endpoint, absolute paths |
+| `~/.claude` | `hooks`: `PostToolUse`, `SessionStart`, `Stop`, `StopFailure`, `SessionEnd`, `SubagentStart`, `SubagentStop`, `UserPromptSubmit` | terma, impeccable and herdr hooks with absolute paths |
+| `~/.claude` | `tui` | preference for this config dir only |
+| `~/.claude-work` | `autoMode.environment` | generated per machine; holds local paths |
+| `~/.claude-personal` | `hooks`: `PostToolUse`, `SessionStart`, `Stop` | impeccable hooks with absolute paths |
+| `~/.claude-personal` | `tui` | preference for this config dir only |
 
-## `~/.claude-personal/settings.json`
+The `rex` `SessionStart` hook is portable, so it lives in `claude/settings.json`. To use a `tui` setting on every machine, move it to `claude/settings.json`.
 
-| Key | Move to | Why |
-|---|---|---|
-| `hooks.PostToolUse`, `hooks.SessionStart`, `hooks.Stop` (impeccable) | `~/.claude-personal/settings.machine.json` | absolute paths; impeccable is off by default (`skillOverrides`) |
-| `tui` | `~/.claude-personal/settings.machine.json`, or the portable file | preference not in the work file |
-| `enabledPlugins.frontend-design`, `enabledPlugins.*@synced` | drop | already false |
-| `extraKnownMarketplaces.emotix` | drop | founder is off |
+## Setting up another machine
+
+1. Run `./setup.sh`. It moves each real `~/.claude*/settings.json` to `settings.json.bak` and links the shared file in its place.
+2. Compare each `.bak` with `claude/settings.json`. Copy the machine-only keys (see the table) into `<config dir>/settings.machine.json`. For any other key the shared file does not set, move it there only if that machine still needs it.
+3. Start `claude` from a new zsh and check `/status`.
+
+## Tools that write through the symlink
+
+`~/.claude/settings.json` is a symlink into this repo, so a tool that edits it edits `claude/settings.json`. terma did this: it wrote its hooks, `env`, `otelHeadersHelper` and `statusLine` into the repo file, and commit `a6765c7` reverted them. A plain `rex skill setup` (without `--agent codex`) writes its hook the same way.
+
+After installing or updating such a tool:
+
+1. Run `git diff claude/settings.json`.
+2. Move any machine-only keys into `<config dir>/settings.machine.json`.
+3. Restore the repo file with `git checkout -- claude/settings.json`.
