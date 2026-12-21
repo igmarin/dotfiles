@@ -26,7 +26,12 @@
   "worktree": { "baseRef": "fresh" },
   "autoContinueAtUsageLimit": true,
   "skillOverrides": {
-    "impeccable": "off"
+    "impeccable": "off",
+    "anthropic-skills:morning": "user-invocable-only",
+    "anthropic-skills:claude-science-migration": "user-invocable-only",
+    "anthropic-skills:import-memory": "user-invocable-only",
+    "anthropic-skills:google-workspace": "user-invocable-only",
+    "anthropic-skills:docs": "user-invocable-only"
   },
   "hooks": {
     "SessionStart": [

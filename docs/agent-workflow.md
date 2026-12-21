@@ -77,7 +77,7 @@ One file for every Claude config dir. It sets:
 - `permissions`: `defaultMode` `auto`, all `mcp__codegraph__*` tools allowed, and deny rules for `.env*`, `~/.zsh/keys.zsh`, `~/.ssh`, `~/.aws` and force pushes.
 - The `rex` `SessionStart` hook, the enabled plugins, and `impeccable` off.
 - `theme`, `worktree.baseRef` `fresh` and `autoContinueAtUsageLimit`.
-- `superpowers@synced` off and a `deniedMcpServers` list of claude.ai connectors; see below.
+- `superpowers@synced` off, a `deniedMcpServers` list of claude.ai connectors, and 5 synced skills hidden from Claude; see below.
 
 Keys that differ per machine stay out of it: [settings-migration.md](settings-migration.md).
 
@@ -88,12 +88,15 @@ Every enabled plugin and connector adds text to every session, used or not.
 | Off | How | Why | Saved per session (approx.) |
 | --- | --- | --- | --- |
 | `superpowers` plugin (synced from the claude.ai org account, not marked required) | `"superpowers@synced": false` in `enabledPlugins` | Its `SessionStart` hook injects "invoke a skill before ANY response", which `agents/AGENTS.md` then has to override; plus 15 skill descriptions | 3.4 KB hook text + 2.9 KB skill list, about 1,600 tokens |
-| 25 claude.ai connectors: Google (Gmail, Calendar, Drive, Docs, Sheets, Slides), Claude Docs, Claude Data, Meetings, Cloudflare, Asana, Atlassian, Box, Canva, Figma, HubSpot, Intercom, Notion, Slack, monday.com, PubMed, bioRxiv, ChEMBL, Clinical Trials, Scite | `deniedMcpServers` entries by display name (`"claude.ai Gmail"`) | Not used for coding; each adds tool names and some add server instructions | About 140 tool names and 6 KB of server instructions, about 3,000 tokens |
+| 25 claude.ai connectors: Google (Gmail, Calendar, Drive, Docs, Sheets, Slides), Claude Docs, Claude Data, Meetings, Cloudflare, Asana, Atlassian, Box, Canva, Figma, HubSpot, Intercom, Notion, Slack, monday.com, PubMed, bioRxiv, ChEMBL, Clinical Trials, Scite | `deniedMcpServers` entries by display name (`"claude.ai Gmail"`) | Not used for coding; each adds tool names and some add server instructions | 139 tool names (about 1,600 tokens) plus server instructions (estimate: 6 KB, about 1,500 tokens) |
+| 5 synced claude.ai skills: `anthropic-skills:morning`, `claude-science-migration`, `import-memory`, `google-workspace`, `docs` | `"user-invocable-only"` in `skillOverrides` (full `anthropic-skills:` name) | Not used for coding; `docs` and `google-workspace` need connectors that are denied above | 2.8 KB of descriptions, about 700 tokens. `/name` still works |
 
-Kept: `claude.ai Linear` (tickets) and, in the personal account, Graphify, Vercel, Render, Hugging Face, hub-tracker, PayPal and Upwork.
+Kept: `claude.ai Linear` (tickets) and, in the personal account, Graphify, Vercel, Render, Hugging Face, hub-tracker, PayPal and Upwork. Kept synced skills: `pdf`, `docx`, `xlsx`, `pptx`, `skill-creator`, `deep-research`, and the browser and computer-use skills.
 
 Turn one back on: delete its line from `claude/settings.json`. The change applies to all three config dirs at once, because each `settings.json` is a link to this file. `/mcp` cannot re-enable a denied connector; the denylist wins.
 
-Not turned off, because no per-item switch exists in Claude Code: the `anthropic-skills:*` skills synced from claude.ai. `syncClaudeAiSkills: false` removes all synced skills, including `pdf`, `xlsx` and my own claude.ai skills, so it is not set. Turn single skills off in the claude.ai skill settings instead.
+Claude Code labels a denied connector "blocked by the organization's managed policy". Here the block comes from `deniedMcpServers` in this file, not from an admin.
 
-Sources: [settings reference](https://code.claude.com/docs/en/settings-reference) (`enabledPlugins`, `deniedMcpServers`, `disableClaudeAiConnectors`), [synced plugins](https://code.claude.com/docs/en/plugins/loading#control-which-synced-plugins-load), [disable claude.ai connectors](https://code.claude.com/docs/en/mcp#disable-claude-ai-connectors).
+The `deniedMcpServers` list does not reach desktop-app Code tab sessions or cloud sessions; there only managed settings filter connectors.
+
+Sources: [settings reference](https://code.claude.com/docs/en/settings-reference) (`enabledPlugins`, `deniedMcpServers`, `skillOverrides`), [synced plugins](https://code.claude.com/docs/en/plugins/loading#control-which-synced-plugins-load), [disable claude.ai connectors](https://code.claude.com/docs/en/mcp#disable-claude-ai-connectors).
