@@ -4,13 +4,17 @@ Personal shell + AI-agent config. Read by Codex, and by Claude Code via `CLAUDE.
 
 ## Layout
 - `.zshrc`, `.zsh/*.zsh` — shell config, copied to `~/.zsh` by `setup.sh`
-- `claude/` — `CLAUDE.md`, `settings.json`, symlinked into `~/.claude/`
-- `codex/` — `AGENTS.md`, symlinked into `~/.codex/`
+- `agents/AGENTS.md` — global agent rules, linked to `~/.agents/`, `~/.codex/` and `CLAUDE.md` in every `~/.claude*` dir
+- `agents/skills.txt` — pinned skill list; `setup.sh` installs it into `~/.agents/skills` and `~/.claude*/skills`
+- `claude/settings.json` — portable Claude settings, linked into every `~/.claude*` dir
+- `bin/agent-review` — ocr review wrapper, linked into `~/.local/bin`
+- `docs/` — `agent-workflow.md` (design), `settings-migration.md`
 
 ## Rules
 - NEVER commit secrets. Real keys live only in `~/.zsh/keys.zsh` (gitignored). `.zsh/keys.zsh.template` holds `YOUR_…` placeholders only.
 - Before any commit: `git diff --cached | grep -nEi 'sk-|ghp_|hf_|token=|key='` and confirm nothing real appears.
 - Never read or print `.zsh/keys.zsh`; mask values if you must inspect it.
-- `setup.sh` stays idempotent and backs up anything it replaces (`*.bak`).
+- `setup.sh` stays idempotent, backs up anything it replaces (`*.bak`), and every change goes through `run` so `--dry-run` covers it. Check: `bash -n setup.sh && ./setup.sh --dry-run`.
+- No absolute `/Users/...` paths in tracked files; use `$HOME` or `~`.
 - No force-push or history rewrite without explicit user approval.
-- Keep `claude/CLAUDE.md` and `codex/AGENTS.md` short; point to skills instead of inlining detail.
+- `agents/AGENTS.md` stays under 4 KB: inline the always-on rules; point to skills for everything else.
