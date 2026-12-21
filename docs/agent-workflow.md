@@ -47,7 +47,7 @@ The rules are inlined instead of loading the three skills at the start of each s
 
 ## Skills: `agents/skills.txt`
 
-`agents/skills.txt` lists 32 skills: 24 from my own repos, 6 `npx:` lines and 2 `cmd:` lines. The 24 own skills are the `ruby-rails-rust` profile in [agnostic-planning-skills/profiles.json](https://github.com/igmarin/agnostic-planning-skills/blob/main/profiles.json). Nothing checks that the two stay in sync; when the profile changes, edit `skills.txt` by hand. The `elixir-phoenix` profile is not installed.
+`agents/skills.txt` installs 32 skills: 24 from my own repos through one `profile:ruby-rails-rust` line, 6 `npx:` lines and 2 `cmd:` lines. `setup.sh` reads that profile from [agnostic-planning-skills/profiles.json](https://github.com/igmarin/agnostic-planning-skills/blob/main/profiles.json) on every run, so a skill added to the profile is installed on the next run without editing `skills.txt`. The `elixir-phoenix` profile is not installed.
 
 | Group | Skills | When they load |
 | --- | --- | --- |
@@ -61,13 +61,14 @@ The rules are inlined instead of loading the three skills at the start of each s
 
 Install sources:
 
+- `profile:<name>`: the `<repo>/<skill>` entries of that profile in `agnostic-planning-skills/profiles.json`, including the profiles it extends.
 - `<repo>/<skill>`: cloned from `github.com/igmarin/<repo>` into `~/.agents/src` and linked. These clones are install-only. A dev checkout lives elsewhere, so switching branches there does not change the live skills.
 - `npx:<owner/repo>@<skill>`: `npx skills add <owner/repo> -g -a codex -s <skill>`. `rust-best-practices` and `rust-review` come from `morganlinton/BeautifulRust`; `impeccable` from `pbakaus/impeccable`.
 - `cmd:<skill> <command>`: `graphify install --platform agents` and `rex skill setup --agent codex`.
 
 `setup.sh` never deletes a skill. An unlisted one moves to `~/.agents/skills-pruned/`, so you can move it back. It also trims `~/.agents/.skill-lock.json` to the `npx:` skills, so `npx skills update -g` does not reinstall pruned skills or write into the own-skill clones.
 
-To add or remove a skill: edit `agents/skills.txt`, run `./setup.sh --dry-run`, then `./setup.sh`.
+To add or remove an own skill, change the profile in `agnostic-planning-skills/profiles.json` and merge it. For a third-party skill, edit the `npx:` or `cmd:` lines in `agents/skills.txt`. Then run `./setup.sh --dry-run`, then `./setup.sh`.
 
 ## Claude settings: `claude/settings.json`
 

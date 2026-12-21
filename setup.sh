@@ -100,6 +100,15 @@ if [ ! -f "$ZSH_DIR/local.zsh" ]; then
 fi
 
 note "== agent instructions and settings"
+# These files are linked into ~, so tools (terma, a plain `rex skill setup`) that edit
+# ~/.claude*/settings.json write into the repo. Warn only; never revert.
+drift="$(git -C "$DOTFILES_DIR" status --porcelain -- claude/settings.json agents/AGENTS.md .vimrc 2>/dev/null || true)"
+if [ -n "$drift" ]; then
+  note "WARNING: linked files have uncommitted changes (a tool may have written through the link):"
+  printf '%s\n' "$drift"
+  note "  Review: git -C $DOTFILES_DIR diff"
+  note "  Move machine-only keys to <config dir>/settings.machine.json (docs/settings-migration.md)."
+fi
 AGENTS_MD="$DOTFILES_DIR/agents/AGENTS.md"
 link "$AGENTS_MD" "$AGENTS_DIR/AGENTS.md"
 link "$AGENTS_MD" "$HOME/.codex/AGENTS.md"
@@ -119,7 +128,7 @@ LISTED="|"     # every skill name in skills.txt
 NPX="|"        # skills.txt npx: skills (the only ones the npx lock should track)
 AVAILABLE="|"  # skills present (or that would be) in ~/.agents/skills
 CLONED="|"
-MISSING=0      # listed own skills whose source is missing
+MISSING=0      # listed own skills whose source is missing, plus unresolved profiles
 ensure_dir "$SKILLS_DIR"
 # An old install may point ~/.agents/skills/<name> at a real dir inside a ~/.claude* dir.
 # Move that dir here first, or pruning ~/.claude*/skills below would leave the link dangling.
@@ -130,6 +139,63 @@ for e in "$SKILLS_DIR"/*; do
     "$HOME"/.claude*/skills/*) if [ -d "$t" ] && [ ! -L "$t" ]; then run rm "$e"; run mv "$t" "$e"; fi ;;
   esac
 done
+
+# sync_repo REPO: clone github.com/igmarin/REPO into $SKILLS_SRC, or fast-forward it. Once per run.
+sync_repo() {
+  local repo="$1" repo_dir="$SKILLS_SRC/$1"
+  case "$CLONED" in *"|$repo|"*) return 0 ;; esac
+  CLONED="$CLONED$repo|"
+  if [ ! -d "$repo_dir" ]; then
+    ensure_dir "$SKILLS_SRC"
+    run git clone -q "https://github.com/igmarin/$repo.git" "$repo_dir" < /dev/null ||
+      note "clone failed: $repo (continuing)"
+  else
+    run git -C "$repo_dir" pull -q --ff-only < /dev/null ||
+      note "update failed: $repo (continuing)"
+  fi
+}
+
+# own_skill REPO SKILL: link $SKILLS_SRC/REPO/skills/SKILL into ~/.agents/skills.
+own_skill() {
+  local repo="$1" skill="$2" repo_dir="$SKILLS_SRC/$1" src dest
+  LISTED="$LISTED$skill|"
+  sync_repo "$repo"
+  src="$repo_dir/skills/$skill"
+  # In a dry run an uncloned repo cannot be checked; otherwise a missing src is skipped.
+  if [ ! -d "$src" ] && { [ "$DRY_RUN" = 0 ] || [ -d "$repo_dir" ]; }; then
+    note "skip $skill: $src missing (branch not merged yet?)"
+    MISSING=$((MISSING + 1))
+    return 0
+  fi
+  dest="$SKILLS_DIR/$skill"
+  if [ -e "$dest" ] && [ ! -L "$dest" ]; then
+    prune "$dest"  # e.g. an old npx copy of an own skill
+    run ln -sfn "$src" "$dest"
+  else
+    link "$src" "$dest"
+  fi
+  AVAILABLE="$AVAILABLE$skill|"
+}
+
+# profile_skills NAME FILE: print <repo>/<skill> for profile NAME of profiles.json FILE,
+# parents ("extends") first, each skill once. perl + JSON::PP ship with macOS.
+# Fails on an empty result: zero listed own skills would prune every own skill.
+profile_skills() {
+  perl -MJSON::PP -0777 -ne 'BEGIN { $want = shift }
+    sub walk {
+      my $n = shift; my $p = $P->{$n} or die "unknown profile: $n\n";
+      die "extends cycle at $n\n" if $stack{$n}; local $stack{$n} = 1;
+      my $x = $p->{extends}; walk($_) for ref $x ? @$x : defined $x ? ($x) : ();
+      my $r = $p->{repositories} || {};
+      for my $repo (sort keys %$r) {
+        ref $r->{$repo} eq "ARRAY" or die "profile $n: repositories.$repo is not a list\n";
+        print "$repo/$_\n" for grep { !$out{"$repo/$_"}++ } @{ $r->{$repo} };
+      }
+    }
+    $P = decode_json($_)->{profiles} || {}; walk($want);
+    %out or die "profile $want lists no skills\n"' "$1" "$2"
+}
+
 # fd 3, so installers that read stdin cannot eat the list.
 while IFS= read -r line <&3 || [ -n "$line" ]; do
   line="${line%%#*}"
@@ -155,39 +221,29 @@ while IFS= read -r line <&3 || [ -n "$line" ]; do
       fi
       AVAILABLE="$AVAILABLE$skill|"
       ;;
-    */*)
-      repo="${line%%/*}"; skill="${line#*/}"; repo_dir="$SKILLS_SRC/$repo"
-      LISTED="$LISTED$skill|"
-      case "$CLONED" in
-        *"|$repo|"*) ;;
-        *)
-          CLONED="$CLONED$repo|"
-          if [ ! -d "$repo_dir" ]; then
-            ensure_dir "$SKILLS_SRC"
-            run git clone -q "https://github.com/igmarin/$repo.git" "$repo_dir" < /dev/null ||
-              note "clone failed: $repo (continuing)"
-          else
-            run git -C "$repo_dir" pull -q --ff-only < /dev/null ||
-              note "update failed: $repo (continuing)"
-          fi
-          ;;
-      esac
-      src="$repo_dir/skills/$skill"
-      # In a dry run an uncloned repo cannot be checked; otherwise a missing src is skipped.
-      if [ ! -d "$src" ] && { [ "$DRY_RUN" = 0 ] || [ -d "$repo_dir" ]; }; then
-        note "skip $skill: $src missing (branch not merged yet?)"
+    profile:*)
+      # Own skills from a profile in agnostic-planning-skills/profiles.json.
+      profile="${line#profile:}"
+      profiles_json="$SKILLS_SRC/agnostic-planning-skills/profiles.json"
+      sync_repo agnostic-planning-skills
+      if [ ! -f "$profiles_json" ]; then
+        # Its skills are unknown, so nothing may be pruned (MISSING).
+        if [ "$DRY_RUN" = 1 ]; then
+          note "would resolve profile $profile from $profiles_json after the clone"
+        else
+          note "skip profile $profile: $profiles_json missing"
+        fi
         MISSING=$((MISSING + 1))
         continue
       fi
-      dest="$SKILLS_DIR/$skill"
-      if [ -e "$dest" ] && [ ! -L "$dest" ]; then
-        prune "$dest"  # e.g. an old npx copy of an own skill
-        run ln -sfn "$src" "$dest"
-      else
-        link "$src" "$dest"
-      fi
-      AVAILABLE="$AVAILABLE$skill|"
+      specs="$(profile_skills "$profile" "$profiles_json")" || {
+        note "skip profile $profile: cannot resolve it from $profiles_json"
+        MISSING=$((MISSING + 1))
+        continue
+      }
+      for spec in $specs; do own_skill "${spec%%/*}" "${spec#*/}"; done
       ;;
+    */*) own_skill "${line%%/*}" "${line#*/}" ;;
     *) note "skip unknown line: $line" ;;
   esac
 done 3< "$SKILLS_LIST"
@@ -204,7 +260,7 @@ fi
 PRUNE=1
 if [ "$MISSING" -gt 0 ]; then
   PRUNE=0
-  note "$MISSING listed skill(s) missing: not pruning old skills. Merge or check out the skill branches, then rerun."
+  note "$MISSING listed skill(s) or profile(s) missing: not pruning old skills. Merge or check out the skill branches, then rerun."
 fi
 
 if [ "$PRUNE" = 1 ]; then

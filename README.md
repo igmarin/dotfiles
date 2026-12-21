@@ -46,12 +46,13 @@ flowchart TD
 ```
 
 1. **shell**: copies `.zsh/*` to `~/.zsh/` and `.zshrc` to `~/.zshrc`, only files whose content differs. Creates `~/.zsh/keys.zsh` and `~/.zsh/local.zsh` from their templates if missing; never overwrites them.
-2. **agent instructions and settings**: links `agents/AGENTS.md` to `~/.agents/AGENTS.md`, `~/.codex/AGENTS.md` and `CLAUDE.md` in every Claude config dir, and links `claude/settings.json` into the same dirs. A Claude config dir is `~/.claude` plus any `~/.claude-*` dir that holds `.claude.json` or `settings.json`. Removes `~/AGENTS.md` if it is a symlink to `.agents/AGENTS.md`.
+2. **agent instructions and settings**: links `agents/AGENTS.md` to `~/.agents/AGENTS.md`, `~/.codex/AGENTS.md` and `CLAUDE.md` in every Claude config dir, and links `claude/settings.json` into the same dirs. A Claude config dir is `~/.claude` plus any `~/.claude-*` dir that holds `.claude.json` or `settings.json`. Removes `~/AGENTS.md` if it is a symlink to `.agents/AGENTS.md`. First it prints a warning if `claude/settings.json`, `agents/AGENTS.md` or `.vimrc` has uncommitted changes, since a tool may have written through the link; it changes nothing.
 3. **skills**, from `agents/skills.txt`:
    - `<repo>/<skill>` lines: clones `github.com/igmarin/<repo>` into `$SKILLS_SRC` (default `~/.agents/src`) or runs `git pull --ff-only` on an existing clone, then links `skills/<skill>` into `~/.agents/skills`.
+   - `profile:<name>` lines: clones or updates `agnostic-planning-skills` first, reads profile `<name>` (and the profiles it `extends`) from its `profiles.json` with perl `JSON::PP`, and handles each skill as a `<repo>/<skill>` line. A profile it cannot resolve counts as a missing skill, so nothing is pruned.
    - `npx:` lines run `npx skills add ... -g -a codex` and `cmd:` lines run their own installer, both only when the skill is not in `~/.agents/skills` yet.
    - Adds `disable-model-invocation: true` to `graphify/SKILL.md` on every run, because the graphify installer rewrites that file.
-   - If every `<repo>/<skill>` line was found in its clone: moves unlisted entries in `~/.agents/skills` to `~/.agents/skills-pruned/` (never deletes) and drops non-`npx:` entries from `~/.agents/.skill-lock.json` (old copy kept as `.skill-lock.json.bak`). A failed `npx:` or `cmd:` install does not stop pruning.
+   - If every profile resolved and every own skill was found in its clone: moves unlisted entries in `~/.agents/skills` to `~/.agents/skills-pruned/` (never deletes) and drops non-`npx:` entries from `~/.agents/.skill-lock.json` (old copy kept as `.skill-lock.json.bak`). A failed `npx:` or `cmd:` install does not stop pruning.
    - In each `~/.claude*/skills`: one symlink per listed skill. When pruning, it also removes symlinks to unlisted skills and moves real dirs to `~/.agents/skills-pruned/<config>-<name>`. When an own skill is missing, it prints `left alone (real dir)` instead.
    - `synced` (the Claude app's org-sync folder) is never moved or replaced.
 4. **vim**: links `.vimrc` to `~/.vimrc`, creates `~/.vim/undo`, downloads vim-plug 0.15.0 if missing, and runs a headless `PlugInstall`. That installs missing plugins only; update them with `:PlugUpdate`.
@@ -63,7 +64,7 @@ Any real file or dir that a link or copy would replace is moved to `<name>.bak` 
 
 ### Skill updates
 
-- Own skills (`<repo>/<skill>` lines) update when you re-run `setup.sh`. The clones in `~/.agents/src` are install-only: keep dev checkouts elsewhere, so a branch switch there never changes the live skills.
+- Own skills (`profile:` and `<repo>/<skill>` lines) update when you re-run `setup.sh`. The clones in `~/.agents/src` are install-only: keep dev checkouts elsewhere, so a branch switch there never changes the live skills.
 - Third-party skills update with `npx skills update -g`, but only after `setup.sh` has trimmed the npx lock. Before that, the update can reinstall pruned skills or write through the symlinks into the skill clones.
 - `rex` is installed with `rex skill setup --agent codex`, which writes the skill to `~/.agents/skills` and its hook to `~/.codex/hooks.json`. The Claude hook is already in `claude/settings.json`. A plain `rex skill setup` writes into the linked settings file; check `git diff` if you run it.
 - A skill repo whose `main` does not have a listed skill yet prints `skip <skill>: ... missing`, and `setup.sh` prunes nothing until it is there.
