@@ -1,6 +1,6 @@
 # Machine-specific Claude settings
 
-`<config dir>/settings.machine.json` holds the Claude Code settings that only work on one machine; it is not in git. This page lists which keys go there and how the `claude` shell function loads it.
+`<config dir>/settings.machine.json` holds the Claude Code settings that only work on one machine; it is not in git, and the `claude` shell function loads it.
 
 Every Claude config dir (`~/.claude`, `~/.claude-work`, `~/.claude-personal`) links `settings.json` to the shared `claude/settings.json`. A key belongs in `settings.machine.json` instead when it holds an absolute path, points at a local service, or is wanted on one machine only.
 
