@@ -120,6 +120,15 @@ AVAILABLE="|"  # skills present (or that would be) in ~/.agents/skills
 CLONED="|"
 MISSING=0      # listed own skills whose source is missing
 ensure_dir "$SKILLS_DIR"
+# An old install may point ~/.agents/skills/<name> at a real dir inside a ~/.claude* dir.
+# Move that dir here first, or pruning ~/.claude*/skills below would leave the link dangling.
+for e in "$SKILLS_DIR"/*; do
+  [ -L "$e" ] || continue
+  t="$(cd "$(dirname "$e")" && cd "$(dirname "$(readlink "$e")")" 2>/dev/null && pwd -P)/$(basename "$(readlink "$e")")" || continue
+  case "$t" in
+    "$HOME"/.claude*/skills/*) if [ -d "$t" ] && [ ! -L "$t" ]; then run rm "$e"; run mv "$t" "$e"; fi ;;
+  esac
+done
 # fd 3, so installers that read stdin cannot eat the list.
 while IFS= read -r line <&3 || [ -n "$line" ]; do
   line="${line%%#*}"
@@ -180,6 +189,13 @@ while IFS= read -r line <&3 || [ -n "$line" ]; do
     *) note "skip unknown line: $line" ;;
   esac
 done 3< "$SKILLS_LIST"
+
+# graphify's description claims "any question about a codebase"; AGENTS.md says /graphify only.
+# Its installer rewrites the file, so re-apply on every run.
+g="$SKILLS_DIR/graphify/SKILL.md"
+if [ -f "$g" ] && ! grep -q '^disable-model-invocation:' "$g"; then
+  run perl -0pi -e 's/\A---\n/---\ndisable-model-invocation: true\n/' "$g"
+fi
 
 # Pruning while listed skills are missing would leave the old skills gone and the
 # new ones absent (skill repos still on main). Prune only once all are present.

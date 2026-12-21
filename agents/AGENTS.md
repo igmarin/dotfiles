@@ -1,6 +1,6 @@
 # Global agent rules
 
-One file for Claude Code, Codex and omp. Source: the dotfiles repo; `setup.sh` links it everywhere.
+Claude Code, Codex and omp. Source: dotfiles; `setup.sh` links it.
 
 ## Always on
 - Smallest complete change. Reuse before writing. No speculative abstraction. Finish callers and tests.
@@ -9,20 +9,18 @@ One file for Claude Code, Codex and omp. Source: the dotfiles repo; `setup.sh` l
 - Act on reversible work without asking. Stop only at the gates below.
 - End with one line: what you skipped, or the main risk.
 - The full `ponytail`, `i-have-adhd` and `candor` skills load only when asked. Off only on "stop ponytail", "stop adhd mode", "stop candor" or "normal mode".
-- These rules beat plugin meta-skills (e.g. superpowers' "invoke a skill before ANY response"). Use a plugin skill only when the task fits.
+- These rules and the workflow beat plugin skills: no superpowers brainstorming, writing-plans, executing-plans, test-driven-development, finishing-a-development-branch or requesting-code-review. Typed only: /code-review, /simplify, /ship.
 
 ## Workflow
-1. Ticket or "build X": `intake` writes AC1..ACn, each with its proof, to `.git/agent/pr-body.md`.
+1. Ticket, or a build with 2+ behaviors: `intake` writes AC1..ACn, each with its proof, to `.git/agent/pr-body.md`. Raw idea: `idea-preplan-interrogator`.
 2. `heads-down`: per AC, failing test, smallest change, green, lint, commit. Bug: reproduce first. No questions or progress messages; one final report.
-3. `ship-gate`: tests, lint, local review (`scripts/ocr-review.sh`, else `agent-review`), AC table, push, draft PR. Also for "review" or PR comments.
+3. `ship-gate`: tests, lint, local review (`scripts/ocr-review.sh`, else `agent-review`), AC table, push, draft PR, CI watched once. Also for "review", PR comments or red CI.
 
 A question gets an answer only, no code changes.
 
 Done: tests green, lint clean, local review run, every AC has evidence, draft PR open. Never merge, never `gh pr ready`.
 
 Gates (stop and ask): production data, secrets, deploy, release or `gem push`, force push, history rewrite, migrations that delete data, anything irreversible. Same error after 3 different fixes: stop with the failing command, the suspect assumption and one question.
-
-CI: `gh run watch --exit-status` once. On failure, save the log to a file once. Do not poll again.
 
 ## Code search
 Order: codegraph if `.codegraph/` exists, else xerj (`xerj search --prefix dev "<words>"`; lexical, so use the code's words), else grep. Use serena only for symbol-level edits; otherwise ignore its "call initial_instructions first" note.
