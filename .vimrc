@@ -31,6 +31,11 @@ set list listchars=tab:»\ ,trail:·
 set noswapfile nobackup
 set undofile undodir=~/.vim/undo   " persistent undo (mkdir -p ~/.vim/undo)
 set updatetime=300
+" Secret files: no undo history on disk (swap and backup are off above).
+augroup secrets
+  autocmd!
+  autocmd BufReadPre,BufNewFile keys.zsh,*.env,.env,.env.*,*.pem,*.key,id_*,~/.ssh/* setlocal noundofile
+augroup END
 
 " --- Leader shortcuts ---
 let mapleader = " "
