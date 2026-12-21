@@ -3,7 +3,9 @@
 # deletes skills (unlisted ones move to ~/.agents/skills-pruned/).
 #   ./setup.sh            apply
 #   ./setup.sh --dry-run  print every action, change nothing
-# Env: SKILLS_SRC (default $HOME/Developer/Personal) holds the igmarin skill repos.
+# Env: SKILLS_SRC (default ~/.agents/src) holds install-only clones of the igmarin
+# skill repos, fast-forwarded to origin's default branch on every run. Keep dev
+# checkouts elsewhere: a branch switch there must not change live skills.
 # Written for macOS /bin/bash 3.2: no mapfile, no associative arrays.
 set -euo pipefail
 
@@ -12,7 +14,9 @@ ZSH_DIR="$HOME/.zsh"
 AGENTS_DIR="$HOME/.agents"
 SKILLS_DIR="$AGENTS_DIR/skills"
 PRUNED_DIR="$AGENTS_DIR/skills-pruned"
-SKILLS_SRC="${SKILLS_SRC:-$HOME/Developer/Personal}"
+SKILLS_SRC="${SKILLS_SRC:-$AGENTS_DIR/src}"
+# Never pruned or replaced: the Claude app's org-sync folder.
+KEEP="|synced|"
 SKILLS_LIST="$DOTFILES_DIR/agents/skills.txt"
 STAMP="$(date +%Y%m%d%H%M%S)"
 
@@ -63,9 +67,10 @@ copy() {
   run cp "$1" "$2"
 }
 
+# prune PATH [NAME]: move PATH into skills-pruned/ as NAME (default: its basename).
 prune() {
   ensure_dir "$PRUNED_DIR"
-  run mv "$1" "$(free_path "$PRUNED_DIR/$(basename "$1")")"
+  run mv "$1" "$(free_path "$PRUNED_DIR/${2:-$(basename "$1")}")"
 }
 
 # ~/.claude plus every ~/.claude-* config dir (one with .claude.json or settings.json,
@@ -142,16 +147,20 @@ while IFS= read -r line <&3 || [ -n "$line" ]; do
     */*)
       repo="${line%%/*}"; skill="${line#*/}"; repo_dir="$SKILLS_SRC/$repo"
       LISTED="$LISTED$skill|"
-      if [ ! -d "$repo_dir" ]; then
-        case "$CLONED" in
-          *"|$repo|"*) ;;
-          *)
-            CLONED="$CLONED$repo|"
-            run git clone "https://github.com/igmarin/$repo.git" "$repo_dir" < /dev/null ||
+      case "$CLONED" in
+        *"|$repo|"*) ;;
+        *)
+          CLONED="$CLONED$repo|"
+          if [ ! -d "$repo_dir" ]; then
+            ensure_dir "$SKILLS_SRC"
+            run git clone -q "https://github.com/igmarin/$repo.git" "$repo_dir" < /dev/null ||
               note "clone failed: $repo (continuing)"
-            ;;
-        esac
-      fi
+          else
+            run git -C "$repo_dir" pull -q --ff-only < /dev/null ||
+              note "update failed: $repo (continuing)"
+          fi
+          ;;
+      esac
       src="$repo_dir/skills/$skill"
       # In a dry run an uncloned repo cannot be checked; otherwise a missing src is skipped.
       if [ ! -d "$src" ] && { [ "$DRY_RUN" = 0 ] || [ -d "$repo_dir" ]; }; then
@@ -183,7 +192,7 @@ fi
 if [ "$PRUNE" = 1 ]; then
   for e in "$SKILLS_DIR"/*; do
     exists "$e" || continue
-    case "$LISTED" in *"|$(basename "$e")|"*) continue ;; esac
+    case "$LISTED$KEEP" in *"|$(basename "$e")|"*) continue ;; esac
     prune "$e"
   done
 fi
@@ -194,15 +203,23 @@ while IFS= read -r d; do
   for e in "$sd"/*; do
     exists "$e" || continue
     name="$(basename "$e")"
+    case "$KEEP" in *"|$name|"*) continue ;; esac
+    if [ ! -L "$e" ]; then
+      # A real copy (old install) makes config dirs differ: move it out, link below.
+      cfg="$(basename "$d")"
+      if [ "$PRUNE" = 1 ]; then prune "$e" "${cfg#.}-$name"; else note "left alone (real dir): $e"; fi
+      continue
+    fi
     case "$LISTED" in *"|$name|"*) continue ;; esac
-    if [ ! -L "$e" ]; then note "left alone (real dir, not listed): $e"; elif [ "$PRUNE" = 1 ]; then run rm "$e"; fi
+    if [ "$PRUNE" = 1 ]; then run rm "$e"; fi
   done
   IFS='|' read -r -a names <<< "${AVAILABLE#|}"
   for name in ${names[@]+"${names[@]}"}; do
     [ -n "$name" ] || continue
     dest="$sd/$name"
     if [ -e "$dest" ] && [ ! -L "$dest" ]; then
-      note "left alone (real dir): $dest"
+      # Dry run: the prune above was only printed, so print the link it frees up.
+      if [ "$DRY_RUN" = 1 ] && [ "$PRUNE" = 1 ]; then run ln -sfn "$SKILLS_DIR/$name" "$dest"; else note "left alone (real dir): $dest"; fi
       continue
     fi
     if [ "$DRY_RUN" = 0 ] && ! [ -e "$SKILLS_DIR/$name" ]; then

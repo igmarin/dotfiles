@@ -25,7 +25,7 @@ Optional (guarded, skipped if missing): `podman`, `bun`, `mlx-lm`, `graphify`.
 1. Copies `.zsh/*` to `~/.zsh/` and `.zshrc` to `~/.zshrc` (only files that differ; the old copy goes to `.bak`)
 2. Creates `~/.zsh/keys.zsh` and `~/.zsh/local.zsh` from their templates if missing (never overwrites)
 3. Links `agents/AGENTS.md` to `~/.agents/AGENTS.md`, `~/.codex/AGENTS.md` and `CLAUDE.md` in `~/.claude` and every `~/.claude-*` dir; links `claude/settings.json` into the same dirs; removes the `~/AGENTS.md` symlink
-4. Installs the skills in `agents/skills.txt` into `~/.agents/skills`: own repos are cloned to `$SKILLS_SRC` (default `~/Developer/Personal`) and symlinked; third-party skills are installed with `npx skills add` or their own installer (`graphify install`, `rex skill setup`) when missing
+4. Installs the skills in `agents/skills.txt` into `~/.agents/skills`: own repos are cloned to `$SKILLS_SRC` (default `~/.agents/src`, install-only clones fast-forwarded to `main` on every run, so a branch switch in a dev checkout never changes live skills) and symlinked; real skill dirs in `~/.claude*/skills` move to `~/.agents/skills-pruned/` and become links; `synced` (Claude app org-sync) is never touched; third-party skills are installed with `npx skills add` or their own installer (`graphify install`, `rex skill setup`) when missing
 5. Moves any `~/.agents/skills` entry not in `skills.txt` to `~/.agents/skills-pruned/` (never deletes)
 6. In each `~/.claude*/skills`: one symlink per listed skill, removes symlinks to unlisted skills, leaves real dirs alone and prints them
 7. Links `bin/agent-review` into `~/.local/bin`

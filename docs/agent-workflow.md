@@ -214,7 +214,8 @@ Other: impeccable (per project), graphify (explicit only), rex, teach.
   code-review-and-quality, context-engineering, debugging-and-error-recovery,
   documentation-and-adrs, git-workflow-and-versioning, shipping-and-launch,
   source-driven-development, browser-testing-with-devtools,
-  performance-optimization, coderabbit-config, rust-port, the `synced` dir.
+  performance-optimization, coderabbit-config, rust-port. Keep `synced`: it is
+  the Claude app's org-sync folder, and `setup.sh` never touches it.
 - Elixir: install nothing until an Elixir project exists. In the repo, light
   pass only: rename code-review to elixir-review (the built-in name collides);
   merge per the audit later (low priority).
