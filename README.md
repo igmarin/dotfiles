@@ -26,7 +26,7 @@ Optional (guarded, skipped if missing): `podman`, `bun`, `mlx-lm`, `graphify`.
 2. Creates `~/.zsh/keys.zsh` and `~/.zsh/local.zsh` from their templates if missing (never overwrites)
 3. Links `agents/AGENTS.md` to `~/.agents/AGENTS.md`, `~/.codex/AGENTS.md` and `CLAUDE.md` in `~/.claude` and every `~/.claude-*` dir; links `claude/settings.json` into the same dirs; removes the `~/AGENTS.md` symlink
 4. Installs the skills in `agents/skills.txt` into `~/.agents/skills`: own repos are cloned to `$SKILLS_SRC` (default `~/.agents/src`, install-only clones fast-forwarded to `main` on every run, so a branch switch in a dev checkout never changes live skills) and symlinked; real skill dirs in `~/.claude*/skills` move to `~/.agents/skills-pruned/` and become links; `synced` (Claude app org-sync) is never touched; third-party skills are installed with `npx skills add` or their own installer (`graphify install`, `rex skill setup`) when missing
-5. Moves any `~/.agents/skills` entry not in `skills.txt` to `~/.agents/skills-pruned/` (never deletes)
+5. Moves any `~/.agents/skills` entry not in `skills.txt` to `~/.agents/skills-pruned/` (never deletes), and trims `~/.agents/.skill-lock.json` to the `npx:` skills (old copy to `.skill-lock.json.bak`)
 6. In each `~/.claude*/skills`: one symlink per listed skill, removes symlinks to unlisted skills, moves real dirs to `skills-pruned/<config>-<name>` (only once every listed skill is installed)
 7. Links `bin/agent-review` into `~/.local/bin`
 8. Moves any existing real file it would replace to `<name>.bak`
@@ -36,7 +36,7 @@ Re-running is safe. Since `.zsh/` and `.zshrc` are copies, re-run `setup.sh` aft
 Notes:
 - A fresh clone of a skill repo's `main` lacks skills that are still on an open branch; `setup.sh` prints `skip <skill>` for those until the PR merges, and prunes nothing while any listed skill is missing.
 - rex is installed with `rex skill setup --agent codex` (skill into `~/.agents/skills`, hook into `~/.codex/hooks.json`); its Claude hook already lives in `claude/settings.json`. Running plain `rex skill setup` would write into the linked settings file; check `git diff` if you do.
-- Do not run `npx skills update -g`: the npx lock still lists pruned skills and may reinstall them or write through the symlinks into the skill repos. Rerun `setup.sh` instead.
+- `npx skills update -g` is safe only after `setup.sh` has trimmed the npx lock to the `npx:` skills; before that it may reinstall pruned skills or write through the symlinks into the skill clones. Own skills update by rerunning `setup.sh`.
 - Third-party skills that exist as real dirs in a `~/.claude*/skills` dir (graphify, impeccable, rex on older installs) are left alone and printed; delete them by hand to get the shared symlink.
 - Replacing a live `settings.json` drops its machine-specific keys (hooks with absolute paths, statusLine, telemetry env). See `docs/settings-migration.md`.
 

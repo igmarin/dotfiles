@@ -1,4 +1,155 @@
 {
+  "advisorModel": "opus",
+  "autoContinueAtUsageLimit": true,
+  "enabledPlugins": {
+    "egm@egm": true,
+    "ruby-lsp@claude-plugins-official": true,
+    "rust-analyzer-lsp@claude-plugins-official": true,
+    "beautiful-rust@beautiful-rust": false,
+    "rust-anything@rust-anything": false,
+    "oh-my-claudecode@omc": false,
+    "auto-handoff@auto-handoff": false,
+    "cloudflare@cloudflare": false,
+    "i-have-adhd@i-have-adhd": false,
+    "founder@emotix": false
+  },
+  "env": {
+    "CLAUDE_CODE_ENABLE_TELEMETRY": "1",
+    "CLAUDE_CODE_ENHANCED_TELEMETRY_BETA": "1",
+    "OTEL_EXPORTER_OTLP_ENDPOINT": "http://127.0.0.1:43180",
+    "OTEL_EXPORTER_OTLP_PROTOCOL": "http/protobuf",
+    "OTEL_LOGS_EXPORTER": "otlp",
+    "OTEL_LOG_ASSISTANT_RESPONSES": "1",
+    "OTEL_LOG_TOOL_CONTENT": "1",
+    "OTEL_LOG_TOOL_DETAILS": "1",
+    "OTEL_LOG_USER_PROMPTS": "1",
+    "OTEL_METRICS_EXPORTER": "otlp",
+    "OTEL_TRACES_EXPORTER": "otlp"
+  },
+  "extraKnownMarketplaces": {
+    "egm": {
+      "source": {
+        "source": "github",
+        "repo": "google/elephant-goldfish-model"
+      }
+    }
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Agent|Task",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -x '/opt/homebrew/bin/terma' ] && '/opt/homebrew/bin/terma' hook --user post-tool-use || true",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -x '/opt/homebrew/bin/terma' ] && '/opt/homebrew/bin/terma' hook --user session-end || true",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/bin/sh -c 'rex __internal session-start --agent claude 2>/dev/null || true'",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -x '/opt/homebrew/bin/terma' ] && '/opt/homebrew/bin/terma' hook --user session-start || true",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -x '/opt/homebrew/bin/terma' ] && '/opt/homebrew/bin/terma' hook --user stop || true",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "StopFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -x '/opt/homebrew/bin/terma' ] && '/opt/homebrew/bin/terma' hook --user stop-failure || true",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -x '/opt/homebrew/bin/terma' ] && '/opt/homebrew/bin/terma' hook --user subagent-start || true",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -x '/opt/homebrew/bin/terma' ] && '/opt/homebrew/bin/terma' hook --user subagent-stop || true",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -x '/opt/homebrew/bin/terma' ] && '/opt/homebrew/bin/terma' hook --user user-prompt-submit || true",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "model": "opus",
+  "modelSettings": {
+    "claude-opus-5-5": {
+      "effortLevel": "high"
+    },
+    "claude-fable-5-2": {
+      "effortLevel": "high"
+    },
+    "claude-sonnet-5-5": {
+      "effortLevel": "medium"
+    },
+    "claude-haiku-5-5": {
+      "effortLevel": "high"
+    }
+  },
+  "otelHeadersHelper": "[ -x '/opt/homebrew/bin/terma' ] && '/opt/homebrew/bin/terma' relay auth-header --json || echo '{}'",
   "permissions": {
     "allow": [
       "mcp__codegraph__*"
@@ -14,46 +165,15 @@
     ],
     "defaultMode": "auto"
   },
-  "model": "opus",
-  "modelSettings": {
-    "claude-opus-5-5": { "effortLevel": "high" },
-    "claude-fable-5-2": { "effortLevel": "high" },
-    "claude-sonnet-5-5": { "effortLevel": "medium" },
-    "claude-haiku-5-5": { "effortLevel": "high" }
-  },
-  "advisorModel": "opus",
-  "theme": "dark-daltonized",
-  "worktree": { "baseRef": "fresh" },
-  "autoContinueAtUsageLimit": true,
   "skillOverrides": {
     "impeccable": "off"
   },
-  "hooks": {
-    "SessionStart": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "/bin/sh -c 'rex __internal session-start --agent claude 2>/dev/null || true'",
-            "timeout": 5
-          }
-        ]
-      }
-    ]
+  "statusLine": {
+    "command": "command -v terma >/dev/null 2>&1 && exec terma hook statusline || exit 0",
+    "type": "command"
   },
-  "enabledPlugins": {
-    "egm@egm": true,
-    "ruby-lsp@claude-plugins-official": true,
-    "rust-analyzer-lsp@claude-plugins-official": true,
-    "beautiful-rust@beautiful-rust": false,
-    "rust-anything@rust-anything": false,
-    "oh-my-claudecode@omc": false,
-    "auto-handoff@auto-handoff": false,
-    "cloudflare@cloudflare": false,
-    "i-have-adhd@i-have-adhd": false,
-    "founder@emotix": false
-  },
-  "extraKnownMarketplaces": {
-    "egm": { "source": { "source": "github", "repo": "google/elephant-goldfish-model" } }
+  "theme": "dark-daltonized",
+  "worktree": {
+    "baseRef": "fresh"
   }
 }
