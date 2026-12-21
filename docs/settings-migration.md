@@ -38,7 +38,7 @@ The `rex` `SessionStart` hook is portable, so it lives in `claude/settings.json`
 ## Setting up another machine
 
 1. Run `./setup.sh`. It moves each real `~/.claude*/settings.json` to `settings.json.bak` and links the shared file in its place.
-2. Compare each `.bak` with `claude/settings.json`. Copy the machine-only keys (see the table) into `<config dir>/settings.machine.json`. Everything else is already in the shared file or no longer used.
+2. Compare each `.bak` with `claude/settings.json`. Copy the machine-only keys (see the table) into `<config dir>/settings.machine.json`. For any other key the shared file does not set, move it there only if that machine still needs it.
 3. Start `claude` from a new zsh and check `/status`.
 
 ## Tools that write through the symlink

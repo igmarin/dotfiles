@@ -33,7 +33,7 @@ flowchart TD
   agents["2. link agents/AGENTS.md and claude/settings.json"]
   install["3a. install skills from agents/skills.txt"]
   graphify["3b. mark graphify as explicit-only"]
-  missing{"any listed skill missing?"}
+  missing{"any own skill missing from its clone?"}
   prune["3c. move unlisted skills to ~/.agents/skills-pruned"]
   lock["3d. trim ~/.agents/.skill-lock.json to npx: skills"]
   claude["3e. link listed skills into each ~/.claude*/skills"]
@@ -51,8 +51,8 @@ flowchart TD
    - `<repo>/<skill>` lines: clones `github.com/igmarin/<repo>` into `$SKILLS_SRC` (default `~/.agents/src`) or runs `git pull --ff-only` on an existing clone, then links `skills/<skill>` into `~/.agents/skills`.
    - `npx:` lines run `npx skills add ... -g -a codex` and `cmd:` lines run their own installer, both only when the skill is not in `~/.agents/skills` yet.
    - Adds `disable-model-invocation: true` to `graphify/SKILL.md` on every run, because the graphify installer rewrites that file.
-   - If every listed skill is present: moves unlisted entries in `~/.agents/skills` to `~/.agents/skills-pruned/` (never deletes) and drops non-`npx:` entries from `~/.agents/.skill-lock.json` (old copy kept as `.skill-lock.json.bak`).
-   - In each `~/.claude*/skills`: one symlink per listed skill. If every listed skill is present, it also removes symlinks to unlisted skills and moves real dirs to `~/.agents/skills-pruned/<config>-<name>`. If any is missing, it prints `left alone (real dir)` instead.
+   - If every `<repo>/<skill>` line was found in its clone: moves unlisted entries in `~/.agents/skills` to `~/.agents/skills-pruned/` (never deletes) and drops non-`npx:` entries from `~/.agents/.skill-lock.json` (old copy kept as `.skill-lock.json.bak`). A failed `npx:` or `cmd:` install does not stop pruning.
+   - In each `~/.claude*/skills`: one symlink per listed skill. When pruning, it also removes symlinks to unlisted skills and moves real dirs to `~/.agents/skills-pruned/<config>-<name>`. When an own skill is missing, it prints `left alone (real dir)` instead.
    - `synced` (the Claude app's org-sync folder) is never moved or replaced.
 4. **vim**: links `.vimrc` to `~/.vimrc`, creates `~/.vim/undo`, downloads vim-plug 0.15.0 if missing, and runs a headless `PlugInstall`. That installs missing plugins only; update them with `:PlugUpdate`.
 5. **bin**: links `bin/agent-review` to `~/.local/bin/agent-review`.
@@ -96,7 +96,7 @@ setup.sh                bootstrap
 ## AI agents
 
 - `agents/AGENTS.md` is the one global instruction file for Claude Code, Codex and omp. How it, the skill list and the settings fit together: [docs/agent-workflow.md](docs/agent-workflow.md).
-- `claude/settings.json` is shared by every Claude config dir, so `claude-work` and `claude-personal` differ only in their login.
+- `claude/settings.json` is shared by every Claude config dir, so `claude-work` and `claude-personal` differ only in their login and their `settings.machine.json`.
 - Machine-only Claude keys (absolute-path hooks, `statusLine`, telemetry `env`) go in `<config dir>/settings.machine.json`: [docs/settings-migration.md](docs/settings-migration.md).
 - `agent-review [--from origin/<base>]` runs an `ocr` review with `claude-opus-5-5` in any git repo. Its ocr config lives in `<git-dir>/ocr`, so `~/.opencodereview` is not used. `ship-gate` prefers a repo's own `scripts/ocr-review.sh` when one exists; `agent-review` never calls it, because that would run repo-controlled code with your API key.
 

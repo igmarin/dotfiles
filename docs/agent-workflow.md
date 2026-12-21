@@ -28,7 +28,7 @@ flowchart LR
   skills --> claudeskills
 ```
 
-The two arrows out of `agents/skills.txt` are installs (a `git clone` or an installer run); every other arrow is a symlink. `~/.claude*` means `~/.claude` plus each `~/.claude-*` dir that holds `.claude.json` or `settings.json` (on the personal Mac: `~/.claude-work`, `~/.claude-personal`). Codex uses `~/.agents/skills` directly; each Claude config dir gets one link per listed skill.
+The arrows through `~/.agents/src` and through the installers are installs: a `git clone` or `git pull`, then a symlink per skill for own skills; real dirs written by `npx skills add` or the `cmd:` installer for third-party skills. Every other arrow is a symlink. `~/.claude*` means `~/.claude` plus each `~/.claude-*` dir that holds `.claude.json` or `settings.json` (on the personal Mac: `~/.claude-work`, `~/.claude-personal`). Codex uses `~/.agents/skills` directly; each Claude config dir gets one link per listed skill.
 
 Because these are symlinks, a tool that edits `~/.claude/CLAUDE.md` or `~/.claude/settings.json` edits the repo file. CodeGraph keeps its block in `agents/AGENTS.md` between `CODEGRAPH_START` and `CODEGRAPH_END` markers. For settings, see [Tools that write through the symlink](settings-migration.md#tools-that-write-through-the-symlink).
 
