@@ -95,8 +95,8 @@ Kept: `claude.ai Linear` (tickets) and, in the personal account, Graphify, Verce
 
 Turn one back on: delete its line from `claude/settings.json`. The change applies to all three config dirs at once, because each `settings.json` is a link to this file. `/mcp` cannot re-enable a denied connector; the denylist wins.
 
-Claude Code labels a denied connector "blocked by the organization's managed policy". Here the block comes from `deniedMcpServers` in this file, not from an admin.
+Claude Code labels a denied connector "blocked by enterprise policy" (and `claude -p` prints that warning on stderr every run). Here the block comes from `deniedMcpServers` in this file, not from an admin.
 
-The `deniedMcpServers` list does not reach desktop-app Code tab sessions or cloud sessions; there only managed settings filter connectors.
+The `deniedMcpServers` list covers sessions where Claude Code fetches connectors itself: terminal, VS Code and JetBrains. It does not reach the desktop app's local and SSH sessions or cloud sessions; there, your claude.ai connector settings and managed settings decide ([how connectors reach Claude Code](https://code.claude.com/docs/en/mcp#how-connectors-reach-claude-code)).
 
 Sources: [settings reference](https://code.claude.com/docs/en/settings-reference) (`enabledPlugins`, `deniedMcpServers`, `skillOverrides`), [synced plugins](https://code.claude.com/docs/en/plugins/loading#control-which-synced-plugins-load), [disable claude.ai connectors](https://code.claude.com/docs/en/mcp#disable-claude-ai-connectors).
