@@ -116,6 +116,7 @@ fi
 
 note "== skills (from $SKILLS_LIST)"
 LISTED="|"     # every skill name in skills.txt
+NPX="|"        # skills.txt npx: skills (the only ones the npx lock should track)
 AVAILABLE="|"  # skills present (or that would be) in ~/.agents/skills
 CLONED="|"
 MISSING=0      # listed own skills whose source is missing
@@ -138,6 +139,7 @@ while IFS= read -r line <&3 || [ -n "$line" ]; do
     npx:*)
       spec="${line#npx:}"; source_repo="${spec%@*}"; skill="${spec##*@}"
       LISTED="$LISTED$skill|"
+      NPX="$NPX$skill|"
       if ! [ -e "$SKILLS_DIR/$skill" ]; then
         # -a codex: install into the shared ~/.agents/skills only; claude dirs are linked below.
         run npx -y skills add "$source_repo" -g -a codex -s "$skill" -y < /dev/null ||
@@ -211,6 +213,24 @@ if [ "$PRUNE" = 1 ]; then
     case "$LISTED$KEEP" in *"|$(basename "$e")|"*) continue ;; esac
     prune "$e"
   done
+fi
+
+# The npx lock must track only the npx: skills. Otherwise `npx skills update -g`
+# reinstalls pruned skills or writes through own-skill symlinks into the clones.
+# perl + JSON::PP ship with macOS; jq and python3 may not.
+LOCK="$AGENTS_DIR/.skill-lock.json"
+if [ "$PRUNE" = 1 ] && [ -f "$LOCK" ]; then
+  stale="$(perl -MJSON::PP -0777 -ne 'BEGIN { $k = shift } $s = decode_json($_)->{skills} || {};
+    print join(" ", grep { index($k, "|$_|") < 0 } sort keys %$s)' "$NPX" "$LOCK" 2>/dev/null)" ||
+    { note "npx lock unreadable, left alone: $LOCK"; stale=""; }
+  if [ -n "$stale" ]; then
+    note "npx lock: dropping $(printf '%s\n' $stale | wc -l | tr -d ' ') entries not listed as npx: skills"
+    run cp "$LOCK" "$(free_path "$LOCK.bak")"
+    run perl -MJSON::PP -0777 -i -pe 'BEGIN { $k = shift }
+      $j = JSON::PP->new->utf8->canonical->indent->indent_length(2)->space_after;
+      $d = $j->decode($_); $s = $d->{skills};
+      delete @{$s}{ grep { index($k, "|$_|") < 0 } keys %$s }; $_ = $j->encode($d)' "$NPX" "$LOCK"
+  fi
 fi
 
 while IFS= read -r d; do
