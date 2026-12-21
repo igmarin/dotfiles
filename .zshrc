@@ -8,4 +8,6 @@ done
 
 # Version managers
 eval "$(mise activate zsh)"
+command -v starship >/dev/null && eval "$(starship init zsh)"
+command -v direnv >/dev/null && eval "$(direnv hook zsh)"
 eval "$(zoxide init zsh)"

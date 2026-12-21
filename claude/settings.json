@@ -1,7 +1,6 @@
 {
   "permissions": {
     "allow": [
-      "mcp__lean-ctx__*",
       "mcp__codegraph__*"
     ],
     "deny": [
@@ -15,23 +14,46 @@
     ],
     "defaultMode": "auto"
   },
-  "model": "sonnet",
+  "model": "opus",
+  "modelSettings": {
+    "claude-opus-5-5": { "effortLevel": "high" },
+    "claude-fable-5-2": { "effortLevel": "high" },
+    "claude-sonnet-5-5": { "effortLevel": "medium" },
+    "claude-haiku-5-5": { "effortLevel": "high" }
+  },
+  "advisorModel": "opus",
+  "theme": "dark-daltonized",
   "worktree": { "baseRef": "fresh" },
+  "autoContinueAtUsageLimit": true,
+  "skillOverrides": {
+    "impeccable": "off"
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/bin/sh -c 'rex __internal session-start --agent claude 2>/dev/null || true'",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  },
   "enabledPlugins": {
-    "i-have-adhd@i-have-adhd": true,
-    "cloudflare@cloudflare": true,
-    "auto-handoff@auto-handoff": true,
-    "oh-my-claudecode@omc": true
+    "egm@egm": true,
+    "ruby-lsp@claude-plugins-official": true,
+    "rust-analyzer-lsp@claude-plugins-official": true,
+    "beautiful-rust@beautiful-rust": false,
+    "rust-anything@rust-anything": false,
+    "oh-my-claudecode@omc": false,
+    "auto-handoff@auto-handoff": false,
+    "cloudflare@cloudflare": false,
+    "i-have-adhd@i-have-adhd": false,
+    "founder@emotix": false
   },
   "extraKnownMarketplaces": {
-    "i-have-adhd": { "source": { "source": "github", "repo": "ayghri/i-have-adhd" } },
-    "cloudflare": { "source": { "source": "github", "repo": "cloudflare/skills" } },
-    "auto-handoff": { "source": { "source": "github", "repo": "obie/auto-handoff" } },
-    "omc": { "source": { "source": "git", "url": "https://github.com/Yeachan-Heo/oh-my-claudecode.git" } }
-  },
-  "pluginConfigs": {
-    "auto-handoff@auto-handoff": { "options": { "minutes": 55, "command": "auto-handoff:handoff" } }
-  },
-  "theme": "dark-daltonized",
-  "autoContinueAtUsageLimit": true
+    "egm": { "source": { "source": "github", "repo": "google/elephant-goldfish-model" } }
+  }
 }

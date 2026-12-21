@@ -8,6 +8,7 @@ No secrets and no machine-specific values are tracked; both live in gitignored f
 ```bash
 git clone https://github.com/igmarin/dotfiles.git ~/Developer/Personal/dotfiles
 cd ~/Developer/Personal/dotfiles
+./setup.sh --dry-run        # print every action, change nothing
 ./setup.sh                  # works from any clone location
 $EDITOR ~/.zsh/keys.zsh     # paste real keys (never committed)
 $EDITOR ~/.zsh/local.zsh    # machine-specific aliases (never committed)
@@ -21,27 +22,41 @@ Optional (guarded, skipped if missing): `podman`, `bun`, `mlx-lm`, `graphify`.
 
 ## What `setup.sh` does
 
-1. Copies `.zsh/*` to `~/.zsh/` and `.zshrc` to `~/.zshrc`
+1. Copies `.zsh/*` to `~/.zsh/` and `.zshrc` to `~/.zshrc` (only files that differ; the old copy goes to `.bak`)
 2. Creates `~/.zsh/keys.zsh` and `~/.zsh/local.zsh` from their templates if missing (never overwrites)
-3. Symlinks `claude/CLAUDE.md`, `claude/settings.json` into `~/.claude/` and `codex/AGENTS.md` into `~/.codex/`
-4. Moves any existing real file it would replace to `<name>.bak`
+3. Links `agents/AGENTS.md` to `~/.agents/AGENTS.md`, `~/.codex/AGENTS.md` and `CLAUDE.md` in `~/.claude` and every `~/.claude-*` dir; links `claude/settings.json` into the same dirs; removes the `~/AGENTS.md` symlink
+4. Installs the skills in `agents/skills.txt` into `~/.agents/skills`: own repos are cloned to `$SKILLS_SRC` (default `~/Developer/Personal`) and symlinked; third-party skills are installed with `npx skills add` or their own installer (`graphify install`, `rex skill setup`) when missing
+5. Moves any `~/.agents/skills` entry not in `skills.txt` to `~/.agents/skills-pruned/` (never deletes)
+6. In each `~/.claude*/skills`: one symlink per listed skill, removes symlinks to unlisted skills, leaves real dirs alone and prints them
+7. Links `bin/agent-review` into `~/.local/bin`
+8. Moves any existing real file it would replace to `<name>.bak`
 
 Re-running is safe. Since `.zsh/` and `.zshrc` are copies, re-run `setup.sh` after editing them here.
+
+Notes:
+- A fresh clone of a skill repo's `main` lacks skills that are still on an open branch; `setup.sh` prints `skip <skill>` for those until the PR merges, and prunes nothing while any listed skill is missing.
+- rex is installed with `rex skill setup --agent codex` (skill into `~/.agents/skills`, hook into `~/.codex/hooks.json`); its Claude hook already lives in `claude/settings.json`. Running plain `rex skill setup` would write into the linked settings file; check `git diff` if you do.
+- Do not run `npx skills update -g`: the npx lock still lists pruned skills and may reinstall them or write through the symlinks into the skill repos. Rerun `setup.sh` instead.
+- Third-party skills that exist as real dirs in a `~/.claude*/skills` dir (graphify, impeccable, rex on older installs) are left alone and printed; delete them by hand to get the shared symlink.
+- Replacing a live `settings.json` drops its machine-specific keys (hooks with absolute paths, statusLine, telemetry env). See `docs/settings-migration.md`.
 
 ## Structure
 
 ```
-.zshrc                  entry point: sources ~/.zsh/*.zsh, bun, mise, zoxide
+.zshrc                  entry point: sources ~/.zsh/*.zsh, bun, mise, starship, direnv, zoxide
 .zsh/
   env.zsh               environment variables
   path.zsh              PATH, pkg-config, podman socket, bun (brew prefix auto-detected)
   oh-my-zsh.zsh         oh-my-zsh setup
-  aliases.zsh           shared aliases
+  aliases.zsh           shared aliases (incl. claude-work / claude-personal)
   mlx.zsh               local MLX LLM server helpers
   keys.zsh.template     API key placeholders        -> copy to keys.zsh   (gitignored)
   local.zsh.template    host/user-specific aliases  -> copy to local.zsh  (gitignored)
-claude/                 CLAUDE.md, settings.json    -> ~/.claude/
-codex/                  AGENTS.md                   -> ~/.codex/
+agents/AGENTS.md        global agent rules          -> ~/.agents, ~/.codex, ~/.claude*/CLAUDE.md
+agents/skills.txt       pinned skill list           -> ~/.agents/skills, ~/.claude*/skills
+claude/settings.json    portable Claude settings    -> ~/.claude*/settings.json
+bin/agent-review        local ocr review wrapper    -> ~/.local/bin
+docs/                   agent-workflow.md (design), settings-migration.md
 AGENTS.md / CLAUDE.md   rules for agents working in this repo
 setup.sh                bootstrap
 ```
@@ -55,10 +70,11 @@ setup.sh                bootstrap
 
 ## AI agents (Claude Code + Codex)
 
-- `claude/CLAUDE.md` and `codex/AGENTS.md` are global instructions (always-on complexity check, ponytail, secrets rules).
-- `claude/settings.json` is the portable subset: allowed MCP tools, plugins, and deny rules for `.env*`, `~/.ssh`, `~/.aws`, `keys.zsh` and force-pushes.
-- Machine-specific hooks and statusline paths go in `~/.claude/settings.local.json`, not here.
-- Because they are symlinks, tools that edit `~/.claude/CLAUDE.md` (lean-ctx, CodeGraph) change the repo file; review with `git diff` before committing.
+- `agents/AGENTS.md` is the one global instruction file: always-on rules (ponytail, ADHD output, candor, autonomy), the `intake` -> `heads-down` -> `ship-gate` workflow, gates, search order, secrets. Design: `docs/agent-workflow.md`.
+- `claude/settings.json` is the portable subset: model, plugins, rex hook, and deny rules for `.env*`, `~/.ssh`, `~/.aws`, `keys.zsh` and force-pushes. Both accounts (`claude-work`, `claude-personal`) use it.
+- Machine-specific hooks, statusLine and telemetry stay out of the repo, in `<config dir>/settings.machine.json`; the `claude` shell function loads it with `--settings`. `docs/settings-migration.md` lists the keys.
+- `agent-review [--from origin/<base>]` runs an ocr review with Claude Opus 5.5 in any repo (needs `OCR_CLAUDE_SVC_TOKEN`). A repo's own `scripts/ocr-review.sh` wins.
+- Because they are symlinks, tools that edit `~/.claude/CLAUDE.md` or `settings.json` (CodeGraph, rex) change the repo file; review with `git diff` before committing.
 
 ## MLX helpers
 

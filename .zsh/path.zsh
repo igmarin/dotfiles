@@ -9,6 +9,7 @@ fi
 
 export PATH="$HOME/.local/bin:$PATH"
 export PATH="$PATH:/Library/TeX/texbin"
+[ -d "$HOME/.lmstudio/bin" ] && export PATH="$PATH:$HOME/.lmstudio/bin"
 
 # Docker/Podman (only if a podman machine exists)
 if command -v podman >/dev/null; then

@@ -1,42 +1,219 @@
-#!/bin/bash
-# Dotfiles bootstrap script
+#!/usr/bin/env bash
+# Dotfiles bootstrap. Idempotent; backs up what it replaces (*.bak) and never
+# deletes skills (unlisted ones move to ~/.agents/skills-pruned/).
+#   ./setup.sh            apply
+#   ./setup.sh --dry-run  print every action, change nothing
+# Env: SKILLS_SRC (default $HOME/Developer/Personal) holds the igmarin skill repos.
+# Written for macOS /bin/bash 3.2: no mapfile, no associative arrays.
+set -euo pipefail
 
-set -e
-
-DOTFILES_DIR="$(cd "$(dirname "$0")" && pwd)"
+DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ZSH_DIR="$HOME/.zsh"
+AGENTS_DIR="$HOME/.agents"
+SKILLS_DIR="$AGENTS_DIR/skills"
+PRUNED_DIR="$AGENTS_DIR/skills-pruned"
+SKILLS_SRC="${SKILLS_SRC:-$HOME/Developer/Personal}"
+SKILLS_LIST="$DOTFILES_DIR/agents/skills.txt"
+STAMP="$(date +%Y%m%d%H%M%S)"
 
-echo "Setting up dotfiles..."
+DRY_RUN=0
+case "${1:-}" in
+  --dry-run | -n) DRY_RUN=1 ;;
+  "") ;;
+  *) echo "usage: $0 [--dry-run]" >&2; exit 2 ;;
+esac
 
-# Create .zsh directory if it doesn't exist
-mkdir -p "$ZSH_DIR"
-
-# Copy files from repo
-cp -r "$DOTFILES_DIR/.zsh"/* "$ZSH_DIR/"
-
-# Copy main .zshrc
-cp "$DOTFILES_DIR/.zshrc" "$HOME/.zshrc"
-
-# Check if keys.zsh exists, if not copy template
-if [ ! -f "$ZSH_DIR/keys.zsh" ]; then
-  cp "$ZSH_DIR/keys.zsh.template" "$ZSH_DIR/keys.zsh"
-  echo "⚠️  Keys template copied. Edit $ZSH_DIR/keys.zsh with your actual API keys."
-fi
-
-# Same for machine-specific config (SSH aliases, etc.)
-if [ ! -f "$ZSH_DIR/local.zsh" ]; then
-  cp "$ZSH_DIR/local.zsh.template" "$ZSH_DIR/local.zsh"
-  echo "ℹ️  Edit $ZSH_DIR/local.zsh for machine-specific aliases."
-fi
-
-# Symlink agent configs (backs up any existing real file to *.bak)
-link() {
-  mkdir -p "$(dirname "$2")"
-  if [ -e "$2" ] && [ ! -L "$2" ]; then mv "$2" "$2.bak"; fi
-  ln -sfn "$1" "$2"
+# Every change goes through run, so --dry-run covers all of them.
+run() {
+  if [ "$DRY_RUN" = 1 ]; then
+    printf 'would:'; printf ' %q' "$@"; printf '\n'
+  else
+    "$@"
+  fi
 }
-link "$DOTFILES_DIR/claude/CLAUDE.md" "$HOME/.claude/CLAUDE.md"
-link "$DOTFILES_DIR/claude/settings.json" "$HOME/.claude/settings.json"
-link "$DOTFILES_DIR/codex/AGENTS.md" "$HOME/.codex/AGENTS.md"
+note() { printf '%s\n' "$*"; }
+exists() { [ -e "$1" ] || [ -L "$1" ]; }
 
-echo "✅ Dotfiles installed. Source ~/.zshrc or restart terminal."
+# Free path: $1 itself, or $1.<timestamp> when $1 is taken.
+free_path() { if exists "$1"; then printf '%s.%s' "$1" "$STAMP"; else printf '%s' "$1"; fi; }
+
+backup() { run mv "$1" "$(free_path "$1.bak")"; }
+
+MADE="|"  # dirs already created (or announced in a dry run)
+ensure_dir() {
+  if [ -d "$1" ]; then return 0; fi
+  case "$MADE" in *"|$1|"*) return 0 ;; esac
+  MADE="$MADE$1|"
+  run mkdir -p "$1"
+}
+
+# link SRC DEST: DEST becomes a symlink to SRC. A real file or dir at DEST is backed up first.
+link() {
+  local src="$1" dest="$2"
+  if [ -L "$dest" ] && [ "$(readlink "$dest")" = "$src" ]; then return 0; fi
+  ensure_dir "$(dirname "$dest")"
+  if [ -e "$dest" ] && [ ! -L "$dest" ]; then backup "$dest"; fi
+  run ln -sfn "$src" "$dest"
+}
+
+# copy SRC DEST: copy only when content differs; back up the old DEST.
+copy() {
+  if [ -f "$2" ] && cmp -s "$1" "$2"; then return 0; fi
+  if [ -e "$2" ]; then backup "$2"; fi
+  run cp "$1" "$2"
+}
+
+prune() {
+  ensure_dir "$PRUNED_DIR"
+  run mv "$1" "$(free_path "$PRUNED_DIR/$(basename "$1")")"
+}
+
+# ~/.claude plus every ~/.claude-* config dir (one with .claude.json or settings.json,
+# so a ~/.claude-backup or cache dir is not touched).
+claude_dirs() {
+  printf '%s\n' "$HOME/.claude"
+  local d
+  for d in "$HOME"/.claude-*; do
+    [ -d "$d" ] && [ ! -L "$d" ] || continue
+    if exists "$d/.claude.json" || exists "$d/settings.json"; then printf '%s\n' "$d"; fi
+  done
+}
+
+[ "$DRY_RUN" = 1 ] && note "DRY RUN: nothing will change."
+
+note "== shell"
+ensure_dir "$ZSH_DIR"
+for f in "$DOTFILES_DIR"/.zsh/*; do copy "$f" "$ZSH_DIR/$(basename "$f")"; done
+copy "$DOTFILES_DIR/.zshrc" "$HOME/.zshrc"
+if [ ! -f "$ZSH_DIR/keys.zsh" ]; then
+  run cp "$DOTFILES_DIR/.zsh/keys.zsh.template" "$ZSH_DIR/keys.zsh"
+  note "Edit $ZSH_DIR/keys.zsh with your real keys."
+fi
+if [ ! -f "$ZSH_DIR/local.zsh" ]; then
+  run cp "$DOTFILES_DIR/.zsh/local.zsh.template" "$ZSH_DIR/local.zsh"
+  note "Edit $ZSH_DIR/local.zsh for machine-specific aliases."
+fi
+
+note "== agent instructions and settings"
+AGENTS_MD="$DOTFILES_DIR/agents/AGENTS.md"
+link "$AGENTS_MD" "$AGENTS_DIR/AGENTS.md"
+link "$AGENTS_MD" "$HOME/.codex/AGENTS.md"
+while IFS= read -r d; do
+  link "$AGENTS_MD" "$d/CLAUDE.md"
+  link "$DOTFILES_DIR/claude/settings.json" "$d/settings.json"
+done < <(claude_dirs)
+# ~/AGENTS.md made every session under ~ load the global file twice.
+if [ -L "$HOME/AGENTS.md" ]; then
+  case "$(readlink "$HOME/AGENTS.md")" in
+    .agents/AGENTS.md | "$AGENTS_DIR/AGENTS.md") run rm "$HOME/AGENTS.md" ;;
+  esac
+fi
+
+note "== skills (from $SKILLS_LIST)"
+LISTED="|"     # every skill name in skills.txt
+AVAILABLE="|"  # skills present (or that would be) in ~/.agents/skills
+CLONED="|"
+MISSING=0      # listed own skills whose source is missing
+ensure_dir "$SKILLS_DIR"
+# fd 3, so installers that read stdin cannot eat the list.
+while IFS= read -r line <&3 || [ -n "$line" ]; do
+  line="${line%%#*}"
+  line="$(printf '%s' "$line" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
+  [ -n "$line" ] || continue
+  case "$line" in
+    npx:*)
+      spec="${line#npx:}"; source_repo="${spec%@*}"; skill="${spec##*@}"
+      LISTED="$LISTED$skill|"
+      if ! [ -e "$SKILLS_DIR/$skill" ]; then
+        # -a codex: install into the shared ~/.agents/skills only; claude dirs are linked below.
+        run npx -y skills add "$source_repo" -g -a codex -s "$skill" -y < /dev/null ||
+          note "install failed: $skill (continuing)"
+      fi
+      AVAILABLE="$AVAILABLE$skill|"
+      ;;
+    cmd:*)
+      spec="${line#cmd:}"; skill="${spec%% *}"; cmd="${spec#* }"
+      LISTED="$LISTED$skill|"
+      if ! [ -e "$SKILLS_DIR/$skill" ]; then
+        run bash -c "$cmd" < /dev/null || note "install failed: $skill (continuing)"
+      fi
+      AVAILABLE="$AVAILABLE$skill|"
+      ;;
+    */*)
+      repo="${line%%/*}"; skill="${line#*/}"; repo_dir="$SKILLS_SRC/$repo"
+      LISTED="$LISTED$skill|"
+      if [ ! -d "$repo_dir" ]; then
+        case "$CLONED" in
+          *"|$repo|"*) ;;
+          *)
+            CLONED="$CLONED$repo|"
+            run git clone "https://github.com/igmarin/$repo.git" "$repo_dir" < /dev/null ||
+              note "clone failed: $repo (continuing)"
+            ;;
+        esac
+      fi
+      src="$repo_dir/skills/$skill"
+      # In a dry run an uncloned repo cannot be checked; otherwise a missing src is skipped.
+      if [ ! -d "$src" ] && { [ "$DRY_RUN" = 0 ] || [ -d "$repo_dir" ]; }; then
+        note "skip $skill: $src missing (branch not merged yet?)"
+        MISSING=$((MISSING + 1))
+        continue
+      fi
+      dest="$SKILLS_DIR/$skill"
+      if [ -e "$dest" ] && [ ! -L "$dest" ]; then
+        prune "$dest"  # e.g. an old npx copy of an own skill
+        run ln -sfn "$src" "$dest"
+      else
+        link "$src" "$dest"
+      fi
+      AVAILABLE="$AVAILABLE$skill|"
+      ;;
+    *) note "skip unknown line: $line" ;;
+  esac
+done 3< "$SKILLS_LIST"
+
+# Pruning while listed skills are missing would leave the old skills gone and the
+# new ones absent (skill repos still on main). Prune only once all are present.
+PRUNE=1
+if [ "$MISSING" -gt 0 ]; then
+  PRUNE=0
+  note "$MISSING listed skill(s) missing: not pruning old skills. Merge or check out the skill branches, then rerun."
+fi
+
+if [ "$PRUNE" = 1 ]; then
+  for e in "$SKILLS_DIR"/*; do
+    exists "$e" || continue
+    case "$LISTED" in *"|$(basename "$e")|"*) continue ;; esac
+    prune "$e"
+  done
+fi
+
+while IFS= read -r d; do
+  sd="$d/skills"
+  ensure_dir "$sd"
+  for e in "$sd"/*; do
+    exists "$e" || continue
+    name="$(basename "$e")"
+    case "$LISTED" in *"|$name|"*) continue ;; esac
+    if [ ! -L "$e" ]; then note "left alone (real dir, not listed): $e"; elif [ "$PRUNE" = 1 ]; then run rm "$e"; fi
+  done
+  IFS='|' read -r -a names <<< "${AVAILABLE#|}"
+  for name in ${names[@]+"${names[@]}"}; do
+    [ -n "$name" ] || continue
+    dest="$sd/$name"
+    if [ -e "$dest" ] && [ ! -L "$dest" ]; then
+      note "left alone (real dir): $dest"
+      continue
+    fi
+    if [ "$DRY_RUN" = 0 ] && ! [ -e "$SKILLS_DIR/$name" ]; then
+      note "skip link $dest: $SKILLS_DIR/$name not installed"
+      continue
+    fi
+    link "$SKILLS_DIR/$name" "$dest"
+  done
+done < <(claude_dirs)
+
+note "== bin"
+link "$DOTFILES_DIR/bin/agent-review" "$HOME/.local/bin/agent-review"
+
+if [ "$DRY_RUN" = 1 ]; then note "Dry run done."; else note "Done. Run: exec zsh"; fi

@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Local review with ocr (open-code-review) and Claude Opus 5.5, for any git repo.
+# A repo's own scripts/ocr-review.sh wins when present (ship-gate checks it first).
+# Deliberately no hand-off to it here: that would run repo-controlled code with your keys.
+# Arguments go to `ocr review`:
+#   agent-review                     # uncommitted changes
+#   agent-review --from origin/main  # this branch
+# Needs: npm i -g @alibaba-group/open-code-review, and OCR_CLAUDE_SVC_TOKEN (~/.zsh/keys.zsh).
+set -euo pipefail
+
+git_dir="$(git rev-parse --absolute-git-dir 2>/dev/null)" || {
+  echo "agent-review: run it inside a git repo" >&2
+  exit 1
+}
+cd "$(git rev-parse --show-toplevel)"
+command -v ocr > /dev/null || {
+  echo "agent-review: ocr not found (npm i -g @alibaba-group/open-code-review)" >&2
+  exit 1
+}
+
+# A home of our own, so ~/.opencodereview/config.json is neither used nor changed.
+OCR_HOME="$git_dir/ocr"
+export OCR_HOME
+export ANTHROPIC_API_KEY="${OCR_CLAUDE_SVC_TOKEN:?set OCR_CLAUDE_SVC_TOKEN to an Anthropic API key}"
+
+mkdir -p "$OCR_HOME"
+# "effort" is ocr's review rounds; "output_config.effort" is the model's own effort.
+cat > "$OCR_HOME/config.json" << 'JSON'
+{
+  "provider": "anthropic",
+  "effort": "medium",
+  "providers": {
+    "anthropic": {
+      "model": "claude-opus-5-5",
+      "extra_body": {"output_config": {"effort": "medium"}}
+    }
+  }
+}
+JSON
+exec ocr review "$@"

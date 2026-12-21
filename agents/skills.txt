@@ -1,0 +1,52 @@
+# Pinned skill list. setup.sh installs exactly these into ~/.agents/skills and
+# links them into every ~/.claude*/skills dir. Anything else is moved to
+# ~/.agents/skills-pruned/ (never deleted).
+#
+# Line formats:
+#   <repo>/<skill>            own repo: github.com/igmarin/<repo>, cloned to $SKILLS_SRC/<repo>
+#   npx:<owner/repo>@<skill>  third party: npx -y skills add <owner/repo> -g -a <agent> -s <skill> -y
+#   cmd:<skill> <command...>  third party with its own installer
+
+# foundation (agnostic-planning-skills)
+agnostic-planning-skills/intake
+agnostic-planning-skills/heads-down
+agnostic-planning-skills/ship-gate
+agnostic-planning-skills/candor
+agnostic-planning-skills/github-issue
+agnostic-planning-skills/idea-preplan-interrogator
+agnostic-planning-skills/judgment-gate
+agnostic-planning-skills/plan-sprint
+agnostic-planning-skills/generate-status-report
+
+# ruby-rails: ruby core
+ruby-core-skills/ruby-baseline
+ruby-core-skills/create-service-object
+ruby-core-skills/integrate-api-client
+ruby-core-skills/model-domain
+
+# ruby-rails: rails
+rails-agent-skills/rails-baseline
+rails-agent-skills/rails-engine
+rails-agent-skills/review-migration
+rails-agent-skills/security-check
+rails-agent-skills/implement-background-job
+rails-agent-skills/implement-authorization
+rails-agent-skills/implement-hotwire
+rails-agent-skills/optimize-performance
+rails-agent-skills/generate-api-collection
+
+# rust
+rust-core-skills/rust-essentials
+rust-core-skills/async-tokio
+
+# third party (sources from ~/.agents/.skill-lock.json)
+npx:DietrichGebert/ponytail@ponytail
+npx:ayghri/i-have-adhd@i-have-adhd
+npx:mattpocock/skills@teach
+npx:morganlinton/BeautifulRust@rust-best-practices
+npx:morganlinton/BeautifulRust@rust-review
+# impeccable is not in the lock file; source inferred from its own docs (github.com/pbakaus/impeccable)
+npx:pbakaus/impeccable@impeccable
+cmd:graphify graphify install --platform agents
+# --agent codex: skill into ~/.agents/skills (+ ~/.codex/hooks.json); the Claude hook is in claude/settings.json
+cmd:rex rex skill setup --agent codex
