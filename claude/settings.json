@@ -57,7 +57,9 @@
     "cloudflare@cloudflare": false,
     "i-have-adhd@i-have-adhd": false,
     "founder@emotix": false,
-    "superpowers@synced": false
+    "superpowers@synced": false,
+    "small-business@synced": false,
+    "supabase@synced": false
   },
   "deniedMcpServers": [
     { "serverName": "claude.ai Gmail" },
