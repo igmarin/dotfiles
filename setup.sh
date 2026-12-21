@@ -100,6 +100,15 @@ if [ ! -f "$ZSH_DIR/local.zsh" ]; then
 fi
 
 note "== agent instructions and settings"
+# These files are linked into ~, so tools (terma, a plain `rex skill setup`) that edit
+# ~/.claude*/settings.json write into the repo. Warn only; never revert.
+drift="$(git -C "$DOTFILES_DIR" status --porcelain -- claude/settings.json agents/AGENTS.md .vimrc 2>/dev/null || true)"
+if [ -n "$drift" ]; then
+  note "WARNING: linked files have uncommitted changes (a tool may have written through the link):"
+  printf '%s\n' "$drift"
+  note "  Review: git -C $DOTFILES_DIR diff"
+  note "  Move machine-only keys to <config dir>/settings.machine.json (docs/settings-migration.md)."
+fi
 AGENTS_MD="$DOTFILES_DIR/agents/AGENTS.md"
 link "$AGENTS_MD" "$AGENTS_DIR/AGENTS.md"
 link "$AGENTS_MD" "$HOME/.codex/AGENTS.md"
