@@ -246,6 +246,27 @@ while IFS= read -r d; do
   done
 done < <(claude_dirs)
 
+note "== vim"
+# Linked, not copied: edits made in vim land in the repo. ~/.vim/undo and
+# ~/.viminfo are history (they can hold secrets) and stay out of git.
+link "$DOTFILES_DIR/.vimrc" "$HOME/.vimrc"
+ensure_dir "$HOME/.vim/undo"
+PLUG="$HOME/.vim/autoload/plug.vim"
+VIM_PLUG_TAG="0.15.0"
+if command -v vim >/dev/null 2>&1; then
+  if [ ! -f "$PLUG" ]; then
+    run curl -fsSLo "$PLUG" --create-dirs "https://raw.githubusercontent.com/junegunn/vim-plug/$VIM_PLUG_TAG/plug.vim" ||
+      note "vim-plug download failed (continuing)"
+  fi
+  # Installs only plugins that are missing; installed ones are not updated.
+  if [ -f "$PLUG" ] || [ "$DRY_RUN" = 1 ]; then
+    run vim -es -u "$HOME/.vimrc" -i NONE -c 'PlugInstall --sync' -c 'qa' < /dev/null ||
+      note "PlugInstall failed (continuing): run :PlugInstall in vim"
+  fi
+else
+  note "vim not found: skipped vim-plug"
+fi
+
 note "== bin"
 link "$DOTFILES_DIR/bin/agent-review" "$HOME/.local/bin/agent-review"
 
