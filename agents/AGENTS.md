@@ -12,7 +12,7 @@ Claude Code, Codex and omp. Source: dotfiles; `setup.sh` links it.
 - These rules and the workflow beat plugin skills: no superpowers brainstorming, writing-plans, executing-plans, test-driven-development, finishing-a-development-branch or requesting-code-review. Typed only: /code-review, /simplify, /ship.
 
 ## Workflow
-1. Ticket, or a build with 2+ behaviors: `intake` writes AC1..ACn, each with its proof, to `.git/agent/pr-body.md`. Raw idea: `idea-preplan-interrogator`.
+1. Ticket or 2+ behaviors: `intake` writes AC1..ACn, each with its proof, to `<git-dir>/agent/<ticket-or-slug>/pr-body.md`. Raw idea: `idea-preplan-interrogator`.
 2. `heads-down`: per AC, failing test, smallest change, green, lint, commit. Bug: reproduce first. No questions or progress messages; one final report.
 3. `ship-gate`: tests, lint, local review (`scripts/ocr-review.sh`, else `agent-review`), AC table, push, draft PR, CI watched once. Also for "review", PR comments or red CI.
 

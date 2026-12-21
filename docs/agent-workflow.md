@@ -104,7 +104,7 @@ The full skills stay installed for explicit `/ponytail ultra`, etc.
 - Input: ticket text (Linear/GitHub via MCP or `gh`), the repo.
 - Output: `AC1..ACn` in Given/When/Then, each with its proof (spec file or
   command); assumptions with defaults; out-of-scope list. Written as the PR
-  body draft (`.git/agent/pr-body.md`), not as a chat essay.
+  body draft (`.git/agent/<ticket-or-slug>/pr-body.md`), not as a chat essay.
 - Constraints: read the code before asking anything; at most 3 questions, one
   batch, each with a default; never invent AC the ticket does not imply (put
   them under "Suggested follow-ups"); no estimates or sprint talk unless asked.
