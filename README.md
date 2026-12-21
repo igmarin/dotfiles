@@ -17,7 +17,7 @@ exec zsh
 
 ## Prerequisites
 
-Install first: [Homebrew](https://brew.sh), [oh-my-zsh](https://ohmyz.sh), `mise`, `zoxide`.
+Install first: [Homebrew](https://brew.sh), [oh-my-zsh](https://ohmyz.sh), `mise`, `zoxide`, and for vim `fzf` and `ripgrep` (`brew install fzf ripgrep`).
 Optional (guarded, skipped if missing): `podman`, `bun`, `mlx-lm`, `graphify`.
 
 ## What `setup.sh` does
@@ -28,8 +28,9 @@ Optional (guarded, skipped if missing): `podman`, `bun`, `mlx-lm`, `graphify`.
 4. Installs the skills in `agents/skills.txt` into `~/.agents/skills`: own repos are cloned to `$SKILLS_SRC` (default `~/.agents/src`, install-only clones fast-forwarded to `main` on every run, so a branch switch in a dev checkout never changes live skills) and symlinked; real skill dirs in `~/.claude*/skills` move to `~/.agents/skills-pruned/` and become links; `synced` (Claude app org-sync) is never touched; third-party skills are installed with `npx skills add` or their own installer (`graphify install`, `rex skill setup`) when missing
 5. Moves any `~/.agents/skills` entry not in `skills.txt` to `~/.agents/skills-pruned/` (never deletes), and trims `~/.agents/.skill-lock.json` to the `npx:` skills (old copy to `.skill-lock.json.bak`)
 6. In each `~/.claude*/skills`: one symlink per listed skill, removes symlinks to unlisted skills, moves real dirs to `skills-pruned/<config>-<name>` (only once every listed skill is installed)
-7. Links `bin/agent-review` into `~/.local/bin`
-8. Moves any existing real file it would replace to `<name>.bak`
+7. Links `.vimrc` to `~/.vimrc` (edits in vim land in the repo), creates `~/.vim/undo`, installs vim-plug 0.15.0 if missing, and runs a headless `PlugInstall` (missing plugins only; update with `:PlugUpdate`). `~/.vim/undo` and `~/.viminfo` are history and never tracked
+8. Links `bin/agent-review` into `~/.local/bin`
+9. Moves any existing real file it would replace to `<name>.bak`
 
 Re-running is safe. Since `.zsh/` and `.zshrc` are copies, re-run `setup.sh` after editing them here.
 

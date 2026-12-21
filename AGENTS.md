@@ -7,6 +7,7 @@ Personal shell + AI-agent config. Read by Codex, and by Claude Code via `CLAUDE.
 - `agents/AGENTS.md` — global agent rules, linked to `~/.agents/`, `~/.codex/` and `CLAUDE.md` in every `~/.claude*` dir
 - `agents/skills.txt` — pinned skill list; `setup.sh` installs it into `~/.agents/skills` and `~/.claude*/skills`
 - `claude/settings.json` — portable Claude settings, linked into every `~/.claude*` dir
+- `.vimrc` — vim config, linked to `~/.vimrc`; `setup.sh` bootstraps vim-plug and installs missing plugins. Never track `~/.vim/undo` or `~/.viminfo` (history; can hold secrets)
 - `bin/agent-review` — ocr review wrapper, linked into `~/.local/bin`
 - `docs/` — `agent-workflow.md` (design), `settings-migration.md`
 
