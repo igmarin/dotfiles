@@ -179,6 +179,7 @@ own_skill() {
 
 # profile_skills NAME FILE: print <repo>/<skill> for profile NAME of profiles.json FILE,
 # parents ("extends") first, each skill once. perl + JSON::PP ship with macOS.
+# Fails on an empty result: zero listed own skills would prune every own skill.
 profile_skills() {
   perl -MJSON::PP -0777 -ne 'BEGIN { $want = shift }
     sub walk {
@@ -186,9 +187,13 @@ profile_skills() {
       die "extends cycle at $n\n" if $stack{$n}; local $stack{$n} = 1;
       my $x = $p->{extends}; walk($_) for ref $x ? @$x : defined $x ? ($x) : ();
       my $r = $p->{repositories} || {};
-      for my $repo (sort keys %$r) { print "$repo/$_\n" for grep { !$out{"$repo/$_"}++ } @{ $r->{$repo} } }
+      for my $repo (sort keys %$r) {
+        ref $r->{$repo} eq "ARRAY" or die "profile $n: repositories.$repo is not a list\n";
+        print "$repo/$_\n" for grep { !$out{"$repo/$_"}++ } @{ $r->{$repo} };
+      }
     }
-    $P = decode_json($_)->{profiles} || {}; walk($want)' "$1" "$2"
+    $P = decode_json($_)->{profiles} || {}; walk($want);
+    %out or die "profile $want lists no skills\n"' "$1" "$2"
 }
 
 # fd 3, so installers that read stdin cannot eat the list.
