@@ -9,6 +9,7 @@ Personal shell + AI-agent config. Read by Codex, and by Claude Code via `CLAUDE.
 - `claude/settings.json` — portable Claude settings, linked into every `~/.claude*` dir
 - `.vimrc` — vim config, linked to `~/.vimrc`; `setup.sh` bootstraps vim-plug and installs missing plugins. Never track `~/.vim/undo` or `~/.viminfo` (history; can hold secrets)
 - `bin/agent-review` — ocr review wrapper, linked into `~/.local/bin`
+- `bin/rubocop-hook` — Claude `PostToolUse` hook, linked into `~/.local/bin`; lints the edited Ruby file
 - `docs/` — `agent-workflow.md` (design), `settings-migration.md`
 
 ## Rules

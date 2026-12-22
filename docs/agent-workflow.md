@@ -76,6 +76,7 @@ One file for every Claude config dir. It sets:
 
 - `model` and `advisorModel` to `opus`, plus an effort level per model in `modelSettings`.
 - `permissions`: `defaultMode` `auto`, all `mcp__codegraph__*` tools allowed, and deny rules for `.env*`, `~/.zsh/keys.zsh`, `~/.ssh`, `~/.aws` and force pushes.
+- The `rubocop-hook` `PostToolUse` hook: after an edit to a Ruby file it runs RuboCop on that file and shows Claude the offenses. It does nothing in a repo without a `.rubocop.yml` and RuboCop in `Gemfile.lock`, and never autocorrects. It loads the repo's RuboCop config, so it runs that repo's code.
 - The `rex` `SessionStart` hook, the enabled plugins, and `impeccable` off.
 - `theme`, `worktree.baseRef` `fresh` and `autoContinueAtUsageLimit`.
 - `superpowers@synced` off, a `deniedMcpServers` list of claude.ai connectors, and 5 synced skills hidden from Claude; see below.

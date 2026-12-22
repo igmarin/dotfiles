@@ -345,5 +345,6 @@ fi
 
 note "== bin"
 link "$DOTFILES_DIR/bin/agent-review" "$HOME/.local/bin/agent-review"
+link "$DOTFILES_DIR/bin/rubocop-hook" "$HOME/.local/bin/rubocop-hook"
 
 if [ "$DRY_RUN" = 1 ]; then note "Dry run done."; else note "Done. Run: exec zsh"; fi
