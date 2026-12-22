@@ -44,6 +44,18 @@
           }
         ]
       }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ ! -x \"$HOME/.local/bin/rubocop-hook\" ] || \"$HOME/.local/bin/rubocop-hook\"",
+            "timeout": 20
+          }
+        ]
+      }
     ]
   },
   "enabledPlugins": {

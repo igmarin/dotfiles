@@ -38,7 +38,7 @@ flowchart TD
   lock["3d. trim ~/.agents/.skill-lock.json to npx: skills"]
   claude["3e. link listed skills into each ~/.claude*/skills"]
   vim["4. vim: link .vimrc, vim-plug, PlugInstall"]
-  bin["5. bin: link agent-review"]
+  bin["5. bin: link agent-review and rubocop-hook"]
   shell --> agents --> install --> graphify --> missing
   missing -- "no" --> prune --> lock --> claude
   missing -- "yes: prune nothing" --> claude
@@ -56,7 +56,7 @@ flowchart TD
    - In each `~/.claude*/skills`: one symlink per listed skill. When pruning, it also removes symlinks to unlisted skills and moves real dirs to `~/.agents/skills-pruned/<config>-<name>`. When an own skill is missing, it prints `left alone (real dir)` instead.
    - `synced` (the Claude app's org-sync folder) is never moved or replaced.
 4. **vim**: links `.vimrc` to `~/.vimrc`, creates `~/.vim/undo`, downloads vim-plug 0.15.0 if missing, and runs a headless `PlugInstall`. That installs missing plugins only; update them with `:PlugUpdate`.
-5. **bin**: links `bin/agent-review` to `~/.local/bin/agent-review`.
+5. **bin**: links `bin/agent-review` and `bin/rubocop-hook` into `~/.local/bin`.
 
 Any real file or dir that a link or copy would replace is moved to `<name>.bak` first (`<name>.bak.<timestamp>` if that is taken). Real skill dirs are the exception: they move to `~/.agents/skills-pruned/`.
 
@@ -86,6 +86,7 @@ agents/AGENTS.md        global agent rules          -> ~/.agents, ~/.codex, ~/.c
 agents/skills.txt       pinned skill list           -> ~/.agents/skills, ~/.claude*/skills
 claude/settings.json    portable Claude settings    -> ~/.claude*/settings.json
 bin/agent-review        local ocr review wrapper    -> ~/.local/bin
+bin/rubocop-hook        lint each edited Ruby file  -> ~/.local/bin
 docs/agent-workflow.md  how the agent config fits together
 docs/settings-migration.md  machine-specific Claude settings
 AGENTS.md / CLAUDE.md   rules for agents working in this repo
