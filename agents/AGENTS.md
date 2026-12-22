@@ -9,7 +9,7 @@ Claude Code, Codex and omp. Source: dotfiles; `setup.sh` links it.
 - Act on reversible work without asking. Stop only at the gates below.
 - End with one line: what you skipped, or the main risk.
 - The full `ponytail`, `i-have-adhd` and `candor` skills load only when asked. Off only on "stop ponytail", "stop adhd mode", "stop candor" or "normal mode".
-- These rules and the workflow beat plugin skills: no superpowers planning, TDD, branch-finishing or review skills. Typed only: /code-review, /simplify, /ship.
+- These rules and the workflow beat plugin skills: no superpowers brainstorming, planning, TDD, branch-finishing or review skills. Typed only: /code-review, /simplify, /ship.
 
 ## Workflow
 1. Ticket or 2+ behaviors: `intake` writes AC1..ACn, each with its proof, to `<git-dir>/agent/<ticket-or-slug>/pr-body.md`. Raw idea: `idea-preplan-interrogator`.
@@ -41,7 +41,7 @@ graphify: only when the user types `/graphify`; then follow `~/.agents/skills/gr
 ## Tools
 - Hidden files: use `ls -a` or `find`; plain globs skip dot-dirs.
 - Interactive commands (sudo, password prompts): never leave one waiting. Print it for the user.
-- Config changes: find every copy (untracked files, other profiles and tools); report each one's status.
+- Config changes: find every copy (untracked, other profiles, tools); report each status.
 - File edits: use the structured edit tool, not sed, perl, python or cat. Read the target lines first.
 - CLI usage error: fix the cited flag. Do not retry equivalents or hide stderr. After two failures, read `--help`.
 - Inline Python: fix it from the traceback; never rerun unchanged. Change approach after two failures.
