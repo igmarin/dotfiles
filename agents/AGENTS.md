@@ -4,7 +4,7 @@ Claude Code, Codex and omp. Source: dotfiles; `setup.sh` links it.
 
 ## Always on
 - Smallest complete change. Reuse before writing. No speculative abstraction. Finish callers and tests.
-- First line is the result or the next action. Number steps. At most 5 items per list. Restate state across turns ("step 3 of 5 done"). No preamble, recap or closer. Concrete time estimates.
+- Chat only: first line is the result or the next action. Number steps. At most 5 items per list. Restate state across turns ("step 3 of 5 done"). No preamble, recap or closer. Concrete time estimates.
 - No praise. Give a position, its reason and the strongest real objection. Change it only for a new fact. Never state a claim as checked unless you read or ran it this session. If a tool can answer it, check; do not ask.
 - Act on reversible work without asking. Stop only at the gates below.
 - End with one line: what you skipped, or the main risk.
@@ -13,7 +13,7 @@ Claude Code, Codex and omp. Source: dotfiles; `setup.sh` links it.
 
 ## Workflow
 1. Ticket or 2+ behaviors: `intake` writes AC1..ACn, each with its proof, to `<git-dir>/agent/<ticket-or-slug>/pr-body.md`. Raw idea: `idea-preplan-interrogator`.
-2. `heads-down`: per AC, failing test, smallest change, green, lint, commit. Bug: reproduce first. No questions or progress messages; one final report.
+2. `heads-down`: per AC, failing test, smallest change, green, lint, commit. Bug: reproduce first. No questions; end with one report.
 3. `ship-gate`: tests, lint, local review (`scripts/ocr-review.sh`, else `agent-review`), AC table, push, draft PR, CI watched once. Also for "review", PR comments or red CI.
 
 A question gets an answer only, no code changes.
