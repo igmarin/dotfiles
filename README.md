@@ -100,7 +100,7 @@ setup.sh                bootstrap
 - `agents/AGENTS.md` is the one global instruction file for Claude Code, Codex and omp. How it, the skill list and the settings fit together: [docs/agent-workflow.md](docs/agent-workflow.md).
 - `claude/settings.json` is shared by every Claude config dir, so `claude-work` and `claude-personal` differ only in their login and their `settings.machine.json`.
 - Machine-only Claude keys (absolute-path hooks, `statusLine`, telemetry `env`) go in `<config dir>/settings.machine.json`: [docs/settings-migration.md](docs/settings-migration.md).
-- `agent-review [--from origin/<base>]` runs an `ocr` review with `claude-opus-5-5` in any git repo. Its ocr config lives in `<git-dir>/ocr`, so `~/.opencodereview` is not used. `ship-gate` prefers a repo's own `scripts/ocr-review.sh` when one exists; `agent-review` never calls it, because that would run repo-controlled code with your API key.
+- `agent-review [--from origin/<base>]` runs an `ocr` review with `claude-opus-5-6` in any git repo. Its ocr config lives in `<git-dir>/ocr`, so `~/.opencodereview` is not used. `ship-gate` prefers a repo's own `scripts/ocr-review.sh` when one exists; `agent-review` never calls it, because that would run repo-controlled code with your API key.
 
 ## Rules for this repo
 
