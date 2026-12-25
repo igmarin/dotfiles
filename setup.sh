@@ -102,7 +102,7 @@ fi
 note "== agent instructions and settings"
 # These files are linked into ~, so tools (terma, a plain `rex skill setup`) that edit
 # ~/.claude*/settings.json write into the repo. Warn only; never revert.
-drift="$(git -C "$DOTFILES_DIR" status --porcelain -- claude/settings.json agents/AGENTS.md .vimrc 2>/dev/null || true)"
+drift="$(git -C "$DOTFILES_DIR" status --porcelain -- claude/settings.json claude/agents agents/AGENTS.md .vimrc 2>/dev/null || true)"
 if [ -n "$drift" ]; then
   note "WARNING: linked files have uncommitted changes (a tool may have written through the link):"
   printf '%s\n' "$drift"
