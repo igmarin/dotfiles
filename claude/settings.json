@@ -10,16 +10,29 @@
       "Read(~/.ssh/**)",
       "Read(~/.aws/**)",
       "Bash(git push --force*)",
-      "Bash(git push -f*)"
+      "Bash(git push -f*)",
+      "Bash(git * --no-verify*)",
+      "Bash(git commit -n*)",
+      "Bash(git commit * -n)",
+      "Bash(git -c core.hooksPath*)"
+    ],
+    "ask": [
+      "Edit(//**/.rubocop.yml)",
+      "Edit(//**/.rubocop_todo.yml)",
+      "Edit(//**/.standard.yml)",
+      "Edit(//**/clippy.toml)",
+      "Edit(//**/.clippy.toml)",
+      "Edit(//**/rustfmt.toml)",
+      "Edit(//**/.rustfmt.toml)"
     ],
     "defaultMode": "auto"
   },
-  "model": "opus",
+  "model": "sonnet",
   "modelSettings": {
     "claude-opus-5-6": { "effortLevel": "high" },
     "claude-fable-5-2": { "effortLevel": "high" },
-    "claude-sonnet-5-6": { "effortLevel": "medium" },
-    "claude-haiku-5-5": { "effortLevel": "high" }
+    "claude-sonnet-5-6": { "effortLevel": "high" },
+    "claude-haiku-5-5": { "effortLevel": "medium" }
   },
   "advisorModel": "opus",
   "theme": "dark-daltonized",
@@ -27,6 +40,7 @@
   "autoContinueAtUsageLimit": true,
   "skillOverrides": {
     "impeccable": "off",
+    "skill-comply": "user-invocable-only",
     "anthropic-skills:morning": "user-invocable-only",
     "anthropic-skills:claude-science-migration": "user-invocable-only",
     "anthropic-skills:import-memory": "user-invocable-only",

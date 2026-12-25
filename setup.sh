@@ -115,6 +115,7 @@ link "$AGENTS_MD" "$HOME/.codex/AGENTS.md"
 while IFS= read -r d; do
   link "$AGENTS_MD" "$d/CLAUDE.md"
   link "$DOTFILES_DIR/claude/settings.json" "$d/settings.json"
+  for f in "$DOTFILES_DIR"/claude/agents/*.md; do link "$f" "$d/agents/$(basename "$f")"; done
 done < <(claude_dirs)
 # ~/AGENTS.md made every session under ~ load the global file twice.
 if [ -L "$HOME/AGENTS.md" ]; then
