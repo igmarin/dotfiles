@@ -20,6 +20,8 @@ npx:morganlinton/BeautifulRust@rust-best-practices
 npx:morganlinton/BeautifulRust@rust-review
 # impeccable is not in the lock file; source inferred from its own docs (github.com/pbakaus/impeccable)
 npx:pbakaus/impeccable@impeccable
+# measures whether agents follow a skill; typed only (skillOverrides), each run costs model calls
+npx:affaan-m/ECC@skill-comply
 cmd:graphify graphify install --platform agents
 # --agent codex: skill into ~/.agents/skills (+ ~/.codex/hooks.json); the Claude hook is in claude/settings.json
 cmd:rex rex skill setup --agent codex

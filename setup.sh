@@ -102,7 +102,7 @@ fi
 note "== agent instructions and settings"
 # These files are linked into ~, so tools (terma, a plain `rex skill setup`) that edit
 # ~/.claude*/settings.json write into the repo. Warn only; never revert.
-drift="$(git -C "$DOTFILES_DIR" status --porcelain -- claude/settings.json agents/AGENTS.md .vimrc 2>/dev/null || true)"
+drift="$(git -C "$DOTFILES_DIR" status --porcelain -- claude/settings.json claude/agents agents/AGENTS.md .vimrc 2>/dev/null || true)"
 if [ -n "$drift" ]; then
   note "WARNING: linked files have uncommitted changes (a tool may have written through the link):"
   printf '%s\n' "$drift"
@@ -115,6 +115,7 @@ link "$AGENTS_MD" "$HOME/.codex/AGENTS.md"
 while IFS= read -r d; do
   link "$AGENTS_MD" "$d/CLAUDE.md"
   link "$DOTFILES_DIR/claude/settings.json" "$d/settings.json"
+  for f in "$DOTFILES_DIR"/claude/agents/*.md; do link "$f" "$d/agents/$(basename "$f")"; done
 done < <(claude_dirs)
 # ~/AGENTS.md made every session under ~ load the global file twice.
 if [ -L "$HOME/AGENTS.md" ]; then

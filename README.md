@@ -30,7 +30,7 @@ To update a machine: `git pull && ./setup.sh && exec zsh`. Re-running is safe.
 ```mermaid
 flowchart TD
   shell["1. shell: copy .zshrc and .zsh/*"]
-  agents["2. link agents/AGENTS.md and claude/settings.json"]
+  agents["2. link agents/AGENTS.md, claude/settings.json and claude/agents/"]
   install["3a. install skills from agents/skills.txt"]
   graphify["3b. mark graphify as explicit-only"]
   missing{"any own skill missing from its clone?"}
@@ -46,7 +46,7 @@ flowchart TD
 ```
 
 1. **shell**: copies `.zsh/*` to `~/.zsh/` and `.zshrc` to `~/.zshrc`, only files whose content differs. Creates `~/.zsh/keys.zsh` and `~/.zsh/local.zsh` from their templates if missing; never overwrites them.
-2. **agent instructions and settings**: links `agents/AGENTS.md` to `~/.agents/AGENTS.md`, `~/.codex/AGENTS.md` and `CLAUDE.md` in every Claude config dir, and links `claude/settings.json` into the same dirs. A Claude config dir is `~/.claude` plus any `~/.claude-*` dir that holds `.claude.json` or `settings.json`. Removes `~/AGENTS.md` if it is a symlink to `.agents/AGENTS.md`. First it prints a warning if `claude/settings.json`, `agents/AGENTS.md` or `.vimrc` has uncommitted changes, since a tool may have written through the link; it changes nothing.
+2. **agent instructions and settings**: links `agents/AGENTS.md` to `~/.agents/AGENTS.md`, `~/.codex/AGENTS.md` and `CLAUDE.md` in every Claude config dir, and links `claude/settings.json` and each `claude/agents/*.md` into the same dirs. A Claude config dir is `~/.claude` plus any `~/.claude-*` dir that holds `.claude.json` or `settings.json`. Removes `~/AGENTS.md` if it is a symlink to `.agents/AGENTS.md`. First it prints a warning if `claude/settings.json`, `claude/agents/`, `agents/AGENTS.md` or `.vimrc` has uncommitted changes, since a tool may have written through the link; it changes nothing.
 3. **skills**, from `agents/skills.txt`:
    - `<repo>/<skill>` lines: clones `github.com/igmarin/<repo>` into `$SKILLS_SRC` (default `~/.agents/src`) or runs `git pull --ff-only` on an existing clone, then links `skills/<skill>` into `~/.agents/skills`.
    - `profile:<name>` lines: clones or updates `agnostic-planning-skills` first, reads profile `<name>` (and the profiles it `extends`) from its `profiles.json` with perl `JSON::PP`, and handles each skill as a `<repo>/<skill>` line. A profile it cannot resolve counts as a missing skill, so nothing is pruned.
@@ -85,6 +85,7 @@ Any real file or dir that a link or copy would replace is moved to `<name>.bak` 
 agents/AGENTS.md        global agent rules          -> ~/.agents, ~/.codex, ~/.claude*/CLAUDE.md
 agents/skills.txt       pinned skill list           -> ~/.agents/skills, ~/.claude*/skills
 claude/settings.json    portable Claude settings    -> ~/.claude*/settings.json
+claude/agents/*.md      Claude subagents (chore)    -> ~/.claude*/agents
 bin/agent-review        local ocr review wrapper    -> ~/.local/bin
 bin/rubocop-hook        lint each edited Ruby file  -> ~/.local/bin
 docs/agent-workflow.md  how the agent config fits together

@@ -18,15 +18,16 @@ claude() {
 - Covered: `claude`, `claude-work` and `claude-personal` started from zsh. The two aliases set `CLAUDE_CONFIG_DIR` and call this function.
 - Not covered: the Claude desktop app, and `fabrikmsta-work`, which runs `fabrikmsta` instead of `claude`.
 - Check: in a session, `/status` lists `Command line arguments` under `Setting sources`.
-- Not verified: whether telemetry variables (`OTEL_*`) in an `env` block take effect when loaded with `--settings`.
+- Telemetry variables (`OTEL_*`) in an `env` block and hooks do take effect with `--settings`: on 2026-12-24, Claude Code 2.1.355 sent logs, metrics and traces to a local test listener. `terma doctor` still reports `Claude Code not exporting to the local relay` after the keys move here. Do not run the `terma setup` it suggests: that writes the keys back into the repo file.
 
 ## Keys in use
 
-Key names only, as found on the personal Mac on 2026-12-21; values stay in the local files. Another machine may differ.
+Key names only, as found on the personal Mac on 2026-12-24; values stay in the local files. Another machine may differ.
 
 | Config dir | Keys | Source |
 | --- | --- | --- |
-| `~/.claude` | `env` (`CLAUDE_CODE_*`, `OTEL_*`), `otelHeadersHelper`, `statusLine` | terma: local telemetry endpoint, absolute paths |
+| all three | `env` (`CLAUDE_CODE_*`, `OTEL_*`), `otelHeadersHelper`, `statusLine` | terma: local telemetry endpoint, absolute paths |
+| `~/.claude-work`, `~/.claude-personal` | `hooks`: the same 8 events as `~/.claude` | terma hooks with absolute paths |
 | `~/.claude` | `hooks`: `PostToolUse`, `SessionStart`, `Stop`, `StopFailure`, `SessionEnd`, `SubagentStart`, `SubagentStop`, `UserPromptSubmit` | terma, impeccable and herdr hooks with absolute paths |
 | `~/.claude` | `tui` | preference for this config dir only |
 | `~/.claude-work` | `autoMode.environment` | generated per machine; holds local paths |
@@ -43,7 +44,7 @@ The `rex` `SessionStart` hook is portable, so it lives in `claude/settings.json`
 
 ## Tools that write through the symlink
 
-`~/.claude/settings.json` is a symlink into this repo, so a tool that edits it edits `claude/settings.json`. terma did this: it wrote its hooks, `env`, `otelHeadersHelper` and `statusLine` into the repo file, and commit `a6765c7` reverted them. A plain `rex skill setup` (without `--agent codex`) writes its hook the same way.
+`~/.claude/settings.json` is a symlink into this repo, so a tool that edits it edits `claude/settings.json`. terma did this: it wrote its hooks, `env`, `otelHeadersHelper` and `statusLine` into the repo file, and commit `a6765c7` reverted them. It wrote them again by 2026-12-24, so expect this after `terma setup` or `terma update`. A plain `rex skill setup` (without `--agent codex`) writes its hook the same way.
 
 After installing or updating such a tool:
 

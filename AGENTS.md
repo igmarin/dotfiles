@@ -7,6 +7,7 @@ Personal shell + AI-agent config. Read by Codex, and by Claude Code via `CLAUDE.
 - `agents/AGENTS.md` — global agent rules, linked to `~/.agents/`, `~/.codex/` and `CLAUDE.md` in every `~/.claude*` dir
 - `agents/skills.txt` — pinned skill list (`profile:<name>`, `<repo>/<skill>`, `npx:`, `cmd:` lines); `setup.sh` installs it into `~/.agents/skills` and `~/.claude*/skills`
 - `claude/settings.json` — portable Claude settings, linked into every `~/.claude*` dir
+- `claude/agents/*.md` — Claude subagents, linked into `~/.claude*/agents`; `chore` runs simple chores on Haiku
 - `.vimrc` — vim config, linked to `~/.vimrc`; `setup.sh` bootstraps vim-plug and installs missing plugins. Never track `~/.vim/undo` or `~/.viminfo` (history; can hold secrets)
 - `bin/agent-review` — ocr review wrapper, linked into `~/.local/bin`
 - `bin/rubocop-hook` — Claude `PostToolUse` hook, linked into `~/.local/bin`; lints the edited Ruby file

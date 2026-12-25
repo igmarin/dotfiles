@@ -23,7 +23,7 @@ Done: tests green, lint clean, local review run, every AC has evidence, draft PR
 Gates (stop and ask): production data, secrets, deploy, release or `gem push`, force push, history rewrite, migrations that delete data, anything irreversible. Same error after 3 different fixes: stop with the failing command, the suspect assumption and one question.
 
 ## Code search
-Order: codegraph if `.codegraph/` exists, else xerj (`xerj search --prefix dev "<words>"`; lexical, so use the code's words), else grep. Use serena only for symbol-level edits; otherwise ignore its "call initial_instructions first" note.
+Order: codegraph if `.codegraph/` exists, else xerj (`xerj search --prefix dev "<words>"`; lexical, so use the code's words), else grep. Serena: symbol-level edits only; else ignore its "call initial_instructions first" note.
 
 <!-- CODEGRAPH_START -->
 ## CodeGraph
@@ -39,13 +39,13 @@ If there is no `.codegraph/` directory, skip CodeGraph entirely; indexing is the
 graphify: only when the user types `/graphify`; then follow `~/.agents/skills/graphify/SKILL.md`.
 
 ## Tools
-- Hidden files: use `ls -a` or `find`; plain globs skip dot-dirs.
-- Interactive commands (sudo, password prompts): never leave one waiting. Print it for the user.
+- Hidden files: `ls -a` or `find`; globs skip dot-dirs.
+- Interactive commands (sudo, passwords): never leave one waiting; print it.
 - Config changes: find every copy (untracked, other profiles, tools); report each status.
-- File edits: use the structured edit tool, not sed, perl, python or cat. Read the target lines first.
-- CLI usage error: fix the cited flag. Do not retry equivalents or hide stderr. After two failures, read `--help`.
-- Inline Python: fix it from the traceback; never rerun unchanged. Change approach after two failures.
-- Verifying a review with a dirty tree: use `git stash` or a temporary worktree.
+- File edits: structured edit tool, not sed, perl, python or cat. Read the target lines first.
+- CLI error: fix the cited flag; do not retry equivalents or hide stderr. Inline Python: fix from the traceback, never rerun unchanged. After two failures, read `--help` or change approach.
+- Claude: give a standalone commit, decided GitHub reply or `graphify update` to the `chore` agent.
+- Verifying a review, dirty tree: `git stash` or a temp worktree.
 
 ## Secrets
 - Never read, print or commit `~/.zsh/keys.zsh`, `.env*`, `~/.ssh/*` or any token. Mask values.

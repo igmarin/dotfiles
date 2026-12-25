@@ -15,6 +15,8 @@ flowchart LR
   codex["~/.codex/AGENTS.md"]
   claudemd["~/.claude*/CLAUDE.md"]
   claudeset["~/.claude*/settings.json"]
+  chore["claude/agents/chore.md"]
+  claudeagents["~/.claude*/agents/chore.md"]
   src["~/.agents/src (own skill repos)"]
   third["npx: and cmd: installers"]
   skills["~/.agents/skills"]
@@ -23,6 +25,7 @@ flowchart LR
   agentsmd --> codex
   agentsmd --> claudemd
   settings --> claudeset
+  chore --> claudeagents
   list --> src --> skills
   list --> third --> skills
   skills --> claudeskills
@@ -47,7 +50,7 @@ The rules are inlined instead of loading the three skills at the start of each s
 
 ## Skills: `agents/skills.txt`
 
-`agents/skills.txt` installs 32 skills: 24 from my own repos through one `profile:ruby-rails-rust` line, 6 `npx:` lines and 2 `cmd:` lines. `setup.sh` reads that profile from [agnostic-planning-skills/profiles.json](https://github.com/igmarin/agnostic-planning-skills/blob/main/profiles.json) on every run, so a skill added to the profile is installed on the next run without editing `skills.txt`. The `elixir-phoenix` profile is not installed.
+`agents/skills.txt` installs 33 skills: 24 from my own repos through one `profile:ruby-rails-rust` line, 7 `npx:` lines and 2 `cmd:` lines. `setup.sh` reads that profile from [agnostic-planning-skills/profiles.json](https://github.com/igmarin/agnostic-planning-skills/blob/main/profiles.json) on every run, so a skill added to the profile is installed on the next run without editing `skills.txt`. The `elixir-phoenix` profile is not installed.
 
 | Group | Skills | When they load |
 | --- | --- | --- |
@@ -57,13 +60,13 @@ The rules are inlined instead of loading the three skills at the start of each s
 | Rust | `async-tokio`, `rust-best-practices`, `rust-review` | Async code, Rust work, Rust reviews |
 | Planning | `candor`, `idea-preplan-interrogator`, `judgment-gate`, `plan-sprint`, `generate-status-report`, `github-issue` | On request |
 | Output style | `ponytail`, `i-have-adhd` | Their rules are inlined in `agents/AGENTS.md`, which says to load the full skills only when asked |
-| Other | `teach`, `impeccable`, `graphify`, `rex` | `impeccable` is off in Claude (`skillOverrides`); `graphify` only on `/graphify` |
+| Other | `teach`, `impeccable`, `graphify`, `rex`, `skill-comply` | `impeccable` is off in Claude (`skillOverrides`); `graphify` only on `/graphify`; `skill-comply` only on `/skill-comply <path>`, because each run makes several `claude -p` calls |
 
 Install sources:
 
 - `profile:<name>`: the `<repo>/<skill>` entries of that profile in `agnostic-planning-skills/profiles.json`, including the profiles it extends.
 - `<repo>/<skill>`: cloned from `github.com/igmarin/<repo>` into `~/.agents/src` and linked. These clones are install-only. A dev checkout lives elsewhere, so switching branches there does not change the live skills.
-- `npx:<owner/repo>@<skill>`: `npx skills add <owner/repo> -g -a codex -s <skill>`. `rust-best-practices` and `rust-review` come from `morganlinton/BeautifulRust`; `impeccable` from `pbakaus/impeccable`.
+- `npx:<owner/repo>@<skill>`: `npx skills add <owner/repo> -g -a codex -s <skill>`. `rust-best-practices` and `rust-review` come from `morganlinton/BeautifulRust`; `impeccable` from `pbakaus/impeccable`; `skill-comply` from `affaan-m/ECC` (that one skill, not the ECC plugin).
 - `cmd:<skill> <command>`: `graphify install --platform agents` and `rex skill setup --agent codex`.
 
 `setup.sh` never deletes a skill. An unlisted one moves to `~/.agents/skills-pruned/`, so you can move it back. It also trims `~/.agents/.skill-lock.json` to the `npx:` skills, so `npx skills update -g` does not reinstall pruned skills or write into the own-skill clones.
@@ -74,14 +77,26 @@ To add or remove an own skill, change the profile in `agnostic-planning-skills/p
 
 One file for every Claude config dir. It sets:
 
-- `model` and `advisorModel` to `opus`, plus an effort level per model in `modelSettings`.
-- `permissions`: `defaultMode` `auto`, all `mcp__codegraph__*` tools allowed, and deny rules for `.env*`, `~/.zsh/keys.zsh`, `~/.ssh`, `~/.aws` and force pushes.
+- `model` to `sonnet` and `advisorModel` to `opus`, plus an effort level per model in `modelSettings`; see [Model tiers](#model-tiers).
+- `permissions`: `defaultMode` `auto`, all `mcp__codegraph__*` tools allowed, and deny rules for `.env*`, `~/.zsh/keys.zsh`, `~/.ssh`, `~/.aws`, force pushes and git commands that skip hooks (`--no-verify`, `git commit -n`, `-c core.hooksPath`). Ask rules prompt, even in auto mode, before a RuboCop, Standard, clippy or rustfmt config file is edited, so an agent cannot quietly loosen a check to make it pass. A `claude -p` run denies those edits. Bash rules match the command text, so they stop the usual form of a command, not every form.
 - The `rubocop-hook` `PostToolUse` hook: after an edit to a Ruby file it runs RuboCop on that file and shows Claude the offenses. It does nothing in a repo without a `.rubocop.yml` and RuboCop in `Gemfile.lock`, and never autocorrects. It loads the repo's RuboCop config, so it runs that repo's code.
 - The `rex` `SessionStart` hook, the enabled plugins, and `impeccable` off.
 - `theme`, `worktree.baseRef` `fresh` and `autoContinueAtUsageLimit`.
 - `superpowers@synced` off, a `deniedMcpServers` list of claude.ai connectors, and 5 synced skills hidden from Claude; see below.
 
 Keys that differ per machine stay out of it: [settings-migration.md](settings-migration.md).
+
+### Model tiers
+
+| Tier | Model, effort | How it is used |
+| --- | --- | --- |
+| Top | Opus 5.6, high | `/model opus` for hard work; also the advisor that Sonnet consults |
+| Regular | Sonnet 5.6, high | Default for new sessions |
+| Simple | Haiku 5.5, medium | The `chore` subagent (`claude/agents/chore.md`): a standalone commit, a decided GitHub reply, `graphify update` |
+
+The settings use the aliases `opus`, `sonnet` and `haiku`, which move to newer versions over time; `modelSettings` is keyed by full model ID, so add an entry when an alias moves. `/model` and `/advisor` save their choice into the linked `claude/settings.json`, so switching tiers there shows up in `git diff`. To switch for one session only, start it with `claude --model opus`.
+
+One line in `agents/AGENTS.md` sends these chores to `chore`; without it, Sonnet made a test commit itself. Ask for the agent by name to force it. Commits inside `heads-down` and `ship-gate` stay in the main session: starting a subagent for each would cost more than the commit.
 
 ### What is turned off to keep session context small
 
